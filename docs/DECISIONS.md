@@ -53,6 +53,8 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-25 | Resetting a Scenario Run cancels its in-progress Investigations; completed ones stay readable, marked as belonging to the previous Scenario Run | Avoids paying for an answer about a state the visitor discarded | accepted |
 | D-26 | The public VM is a low-cost VPS outside AWS (around 4 GB); AWS is demonstrated by M8 alone | A comparable always-on EC2 instance is expected to exceed the US$15 cap; prices to be checked at M9 | provisional |
 | D-27 | The demo is served from a subdomain of a domain already owned, not a newly bought one | No annual cost and no trademark check | provisional |
+| D-28 | SQL migrations ship inside the package (`faultgraph/storage/migrations`), not in a root `migrations/` folder | The installed package and the container image carry their own schema | accepted |
+| D-29 | Every environment variable uses the `FAULTGRAPH_` prefix | The guide mixed prefixed and bare names | accepted |
 
 ## Decision records
 
