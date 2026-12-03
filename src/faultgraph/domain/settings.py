@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     db_path: Path = Path("var/faultgraph.sqlite3")
     index_root: Path = Path("var/indexes")
     sources_file: Path = Path("data/sources.yaml")
+    presets_dir: Path = Path("data/scenarios/presets")
 
     # Local models need the optional `models` extra. Off by default so tests and CI stay light.
     local_models: bool = False
@@ -29,6 +30,8 @@ class Settings(BaseSettings):
     rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
     rerank_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
 
+    session_ttl_seconds: int = Field(default=3600, ge=60)
+    max_scenario_runs_per_session_per_day: int = Field(default=10, ge=0)
     max_investigations_per_session_per_day: int = Field(default=5, ge=0)
     max_investigations_global_per_day: int = Field(default=20, ge=0)
     max_concurrent_investigations: int = Field(default=2, ge=1)

@@ -32,6 +32,14 @@ _Avoid_: scenario, fault, preset
 The private cause injected into a Scenario Run. The investigator never sees it.
 _Avoid_: ground truth, gold label, gabarito
 
+**Virtual Clock**:
+The position in time of a Scenario Run, which decides what is observable. It moves faster than real time and can be paused.
+_Avoid_: timer, playback, simulation time
+
+**Session**:
+The anonymous visitor identity that owns Scenario Runs and Investigations.
+_Avoid_: user, account, login
+
 ### Corpus
 
 **Source**:

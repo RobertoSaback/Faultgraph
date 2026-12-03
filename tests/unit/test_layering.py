@@ -12,14 +12,16 @@ ROOT = Path(faultgraph.__file__).parent
 FORBIDDEN = {
     "domain": {"fastapi", "langgraph", "uvicorn", "sqlite3", "boto3", "httpx"},
     "retrieval": {"fastapi", "langgraph", "uvicorn"},
-    "scenarios": {"fastapi", "langgraph", "uvicorn", "boto3"},
+    "scenarios": {"fastapi", "langgraph", "uvicorn", "boto3", "sqlite3"},
     "ingestion": {"fastapi", "langgraph", "uvicorn", "boto3"},
+    "application": {"fastapi", "langgraph", "uvicorn"},
 }
 ALLOWED_INTERNAL = {
     "domain": {"domain"},
     "retrieval": {"domain", "retrieval"},
     "scenarios": {"domain", "scenarios"},
     "ingestion": {"domain", "ingestion", "retrieval"},
+    "application": {"domain", "scenarios", "storage", "application"},
 }
 
 

@@ -1,0 +1,11 @@
+preset_id: lambda-timeout
+version: 1
+title: Lambda timeout
+description: Customer orders stop being completed shortly after the scenario starts.
+config:
+  incoming_requests_per_min: 20
+  execution_duration_s: 15
+  worker_timeout_s: 10
+  visibility_timeout_s: 15
+  worker_concurrency: 5
+  max_receive_count: 3

@@ -11,6 +11,7 @@ class ObservationContext(StrictModel):
     scenario_run_id: str
     snapshot_id: str
     data_mode: DataMode
+    visible_until_ms: int
     allowed_resource_ids: frozenset[str]
 
 

@@ -1,0 +1,8 @@
+preset_id: sqs-backlog
+version: 1
+title: SQS backlog
+description: Orders are accepted, but many wait a long time before they are processed.
+config:
+  incoming_requests_per_min: 700
+  execution_duration_s: 3
+  worker_concurrency: 5

@@ -16,3 +16,15 @@ class SourceError(FaultGraphError):
 
 class BundleError(FaultGraphError):
     """An index bundle is missing, incomplete or fails its integrity checks."""
+
+
+class NotFoundError(FaultGraphError):
+    """The resource does not exist, or does not belong to the caller's session."""
+
+
+class ConflictError(FaultGraphError):
+    """The request was based on a stale revision or an invalid state."""
+
+
+class QuotaExceededError(FaultGraphError):
+    """A session or global limit was reached."""
