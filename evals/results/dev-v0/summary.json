@@ -1,12 +1,13 @@
 {
   "dataset": "dev-v0",
   "index_version": "idx_13041c358dee",
-  "created_at": "2026-12-03T19:32:48+00:00",
+  "created_at": "2026-12-03T20:35:12+00:00",
   "code_version": "0.1.0",
-  "commit": "d00c41b",
+  "commit": "3ef50f3",
   "machine": "x86_64, Linux, CPU only",
   "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405e",
   "rerank_model": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44",
+  "rewrite_model": "qwen3:4b",
   "answerable_queries": 15,
   "unanswerable_queries": 1,
   "relevant_from_grade": 2,
@@ -21,8 +22,8 @@
         "mrr@10": 0.7222,
         "ndcg@10": 0.6453
       },
-      "latency_p50_ms": 0.182,
-      "latency_p95_ms": 0.449,
+      "latency_p50_ms": 0.166,
+      "latency_p95_ms": 0.358,
       "degraded_queries": 0
     },
     {
@@ -35,8 +36,8 @@
         "mrr@10": 0.8889,
         "ndcg@10": 0.8042
       },
-      "latency_p50_ms": 14.764,
-      "latency_p95_ms": 16.731,
+      "latency_p50_ms": 14.263,
+      "latency_p95_ms": 15.111,
       "degraded_queries": 0
     },
     {
@@ -49,8 +50,8 @@
         "mrr@10": 0.9222,
         "ndcg@10": 0.8388
       },
-      "latency_p50_ms": 318.756,
-      "latency_p95_ms": 372.248,
+      "latency_p50_ms": 330.952,
+      "latency_p95_ms": 402.292,
       "degraded_queries": 0
     },
     {
@@ -63,8 +64,8 @@
         "mrr@10": 0.73,
         "ndcg@10": 0.7161
       },
-      "latency_p50_ms": 14.563,
-      "latency_p95_ms": 16.481,
+      "latency_p50_ms": 17.744,
+      "latency_p95_ms": 22.285,
       "degraded_queries": 0
     },
     {
@@ -77,8 +78,22 @@
         "mrr@10": 0.9222,
         "ndcg@10": 0.8264
       },
-      "latency_p50_ms": 335.397,
-      "latency_p95_ms": 413.439,
+      "latency_p50_ms": 361.391,
+      "latency_p95_ms": 5021.694,
+      "degraded_queries": 0
+    },
+    {
+      "config": "E4",
+      "label": "E3 + query rewriting",
+      "metrics": {
+        "precision@5": 0.32,
+        "recall@5": 0.6733,
+        "recall@10": 0.7811,
+        "mrr@10": 0.8556,
+        "ndcg@10": 0.7705
+      },
+      "latency_p50_ms": 1650.876,
+      "latency_p95_ms": 1945.063,
       "degraded_queries": 0
     }
   ]

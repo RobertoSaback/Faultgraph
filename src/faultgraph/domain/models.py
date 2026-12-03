@@ -1,4 +1,4 @@
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, JsonValue
 
 from faultgraph.domain.enums import ClaimKind, EvidenceKind, EvidenceOrigin, ToolStatus
 
@@ -31,6 +31,8 @@ class Evidence(StrictModel):
     corpus_version: str | None = None
     snapshot_id: str | None = None
     quality_flags: tuple[str, ...] = ()
+    # Machine-readable form of `text`, for code that checks claims against it.
+    data: dict[str, JsonValue] | None = None
 
 
 class ToolResult(StrictModel):

@@ -1,4 +1,4 @@
-.PHONY: setup dev api web migrate index index-dense eval lint typecheck test check build up down
+.PHONY: setup dev api web migrate index index-dense eval eval-agent lint typecheck test check build up down
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -12,6 +12,9 @@ index-dense: ## Build the index bundle with dense vectors
 
 eval: index-dense ## Run the retrieval ablation and write evals/results
 	uv run faultgraph eval-retrieval
+
+eval-agent: index-dense ## Run the investigator on fixed cases with the local Ollama model
+	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=ollama uv run faultgraph eval-agent
 
 dev: index-dense ## Build the index, then run the API and the frontend together
 	$(MAKE) -j2 api web
