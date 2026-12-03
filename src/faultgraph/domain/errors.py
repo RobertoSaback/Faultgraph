@@ -8,3 +8,11 @@ class ConfigurationError(FaultGraphError):
 
 class MigrationError(FaultGraphError):
     """The database schema could not be brought to the expected version."""
+
+
+class SourceError(FaultGraphError):
+    """A corpus source is not allowed, not readable or not valid."""
+
+
+class BundleError(FaultGraphError):
+    """An index bundle is missing, incomplete or fails its integrity checks."""

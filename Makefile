@@ -1,10 +1,13 @@
-.PHONY: setup dev api web migrate lint typecheck test check build up down
+.PHONY: setup dev api web migrate index lint typecheck test check build up down
 
 setup: ## Install Python and frontend dependencies
 	uv sync
 	pnpm --dir apps/web install --frozen-lockfile
 
-dev: ## Run the API and the frontend together
+index: ## Build the index bundle from the enabled sources
+	uv run faultgraph index
+
+dev: index ## Build the index, then run the API and the frontend together
 	$(MAKE) -j2 api web
 
 api:

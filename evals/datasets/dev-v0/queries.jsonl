@@ -1,0 +1,16 @@
+{"_id":"q001","text":"Why are messages ending up in the dead-letter queue?","answerable":true}
+{"_id":"q002","text":"How do I confirm that the order worker is timing out?","answerable":true}
+{"_id":"q003","text":"Would increasing the worker timeout fix the problem?","answerable":true}
+{"_id":"q004","text":"How can I prevent an order from being processed twice?","answerable":true}
+{"_id":"q005","text":"Why is the queue growing?","answerable":true}
+{"_id":"q006","text":"What does ConditionalCheckFailedException mean?","answerable":true}
+{"_id":"q007","text":"The worker gets an access denied error writing to DynamoDB. What should I check?","answerable":true}
+{"_id":"q008","text":"Did the last deployment cause the errors?","answerable":true}
+{"_id":"q009","text":"How many orders per minute can five workers handle?","answerable":true}
+{"_id":"q010","text":"What should the SQS visibility timeout be relative to the Lambda timeout?","answerable":true}
+{"_id":"q011","text":"How do I move messages back from the DLQ to the main queue?","answerable":true}
+{"_id":"q012","text":"What happens if the worker fails after updating the order but before writing the report?","answerable":true}
+{"_id":"q013","text":"What does ReportBatchItemFailures do?","answerable":true}
+{"_id":"q014","text":"Which fields does an order message contain?","answerable":true}
+{"_id":"q015","text":"How do I configure a VPC endpoint for the orders table?","answerable":false}
+{"_id":"q016","text":"What is the difference between a processing attempt and an order?","answerable":true}

@@ -55,6 +55,11 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-27 | The demo is served from a subdomain of a domain already owned, not a newly bought one | No annual cost and no trademark check | provisional |
 | D-28 | SQL migrations ship inside the package (`faultgraph/storage/migrations`), not in a root `migrations/` folder | The installed package and the container image carry their own schema | accepted |
 | D-29 | Every environment variable uses the `FAULTGRAPH_` prefix | The guide mixed prefixed and bare names | accepted |
+| D-30 | Until its terms are reviewed, no AWS documentation is ingested; the corpus is project-owned documents only | Redistribution rights are unverified | accepted |
+| D-31 | Chunks follow sections. Sizes use a word-and-punctuation estimate, not a model tokenizer | No model dependency in M1; M2 must check real truncation against the embedding model | provisional |
+| D-32 | Relevance Judgments point at sections (`doc_id#section-slug`), not chunks | Judgments survive a change of chunker | accepted |
+| D-33 | The index bundle is built into the API image and served read-only | The image is self-contained and the index cannot drift from the code | accepted |
+| D-34 | Runbooks carry no revision section; the content hash and git history track versions | Six near-identical boilerplate chunks would pollute retrieval | accepted |
 
 ## Decision records
 
@@ -85,4 +90,5 @@ Decisions still to be taken are tracked here until settled.
 | O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
 | O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
 | O-04 | Does `qwen3:4b` produce reliable structured output? If not, D-09 changes | M4 |
+| O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
 | O-05 | Does the BGE reranker beat MiniLM by enough to justify the RAM? | M2 |

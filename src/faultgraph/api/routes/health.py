@@ -39,11 +39,12 @@ def ready(request: Request, response: Response) -> Readiness:
             conn.close()
     except (sqlite3.Error, OSError):
         pass
-    is_ready = database == "ok"
+    index: Literal["ok", "failed"] = "ok" if request.app.state.bundle is not None else "failed"
+    is_ready = database == "ok" and index == "ok"
     if not is_ready:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return Readiness(
         status="ready" if is_ready else "not_ready",
         profile=settings.profile.value,
-        components={"database": database},
+        components={"database": database, "index": index},
     )

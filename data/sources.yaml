@@ -1,0 +1,86 @@
+# Allowlist of corpus sources. Nothing outside this file is ever ingested.
+# Paths are relative to this file. A source can only be enabled once its
+# rights review is `project_owned` or `approved`.
+schema_version: 1
+sources:
+  - source_id: sandbox-architecture
+    path: reference/sandbox-architecture.md
+    type: internal_reference
+    services: [apigateway, lambda, sqs, dynamodb, s3, cloudwatch]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: order-event-contract
+    path: reference/order-event-contract.md
+    type: internal_reference
+    services: [lambda, sqs, dynamodb]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-order-worker-timeout
+    path: runbooks/order-worker-timeout.md
+    type: internal_runbook
+    services: [lambda, sqs]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-sqs-backlog
+    path: runbooks/sqs-backlog.md
+    type: internal_runbook
+    services: [sqs, lambda]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-dlq-recovery
+    path: runbooks/dlq-recovery.md
+    type: internal_runbook
+    services: [sqs, lambda]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-iam-access-denied
+    path: runbooks/iam-access-denied.md
+    type: internal_runbook
+    services: [iam, lambda, dynamodb]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-idempotency
+    path: runbooks/idempotency.md
+    type: internal_runbook
+    services: [sqs, lambda, dynamodb]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  - source_id: runbook-deployment-regression
+    path: runbooks/deployment-regression.md
+    type: internal_runbook
+    services: [lambda, cloudwatch]
+    language: en
+    parser: markdown
+    enabled: true
+    rights_review: project_owned
+
+  # Official AWS documentation stays disabled until its terms are reviewed.
+  - source_id: aws-lambda-sqs-errorhandling
+    url: https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-errorhandling.html
+    type: official_docs
+    services: [lambda, sqs]
+    language: en
+    parser: markdown
+    enabled: false
+    rights_review: pending

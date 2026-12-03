@@ -13,11 +13,13 @@ FORBIDDEN = {
     "domain": {"fastapi", "langgraph", "uvicorn", "sqlite3", "boto3", "httpx"},
     "retrieval": {"fastapi", "langgraph", "uvicorn"},
     "scenarios": {"fastapi", "langgraph", "uvicorn", "boto3"},
+    "ingestion": {"fastapi", "langgraph", "uvicorn", "boto3"},
 }
 ALLOWED_INTERNAL = {
     "domain": {"domain"},
     "retrieval": {"domain", "retrieval"},
     "scenarios": {"domain", "scenarios"},
+    "ingestion": {"domain", "ingestion"},
 }
 
 
