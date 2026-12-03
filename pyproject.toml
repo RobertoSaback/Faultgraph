@@ -8,11 +8,20 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "bm25s>=0.3.17",
     "fastapi>=0.165.1",
+    "numpy>=2.5.5",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "pyyaml>=6.0.4",
     "uvicorn[standard]>=0.55.0",
+]
+
+[project.optional-dependencies]
+# Local embedding and reranking models. Heavy; not needed for tests or CI.
+models = [
+    "sentence-transformers>=5",
+    "torch>=2.6",
 ]
 
 [project.scripts]
@@ -48,3 +57,16 @@ files = ["src", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+module = ["bm25s.*", "sentence_transformers.*"]
+ignore_missing_imports = true
+
+# CPU-only PyTorch: the default wheels pull several gigabytes of GPU libraries.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }

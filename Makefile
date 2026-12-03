@@ -1,17 +1,23 @@
-.PHONY: setup dev api web migrate index lint typecheck test check build up down
+.PHONY: setup dev api web migrate index index-dense eval lint typecheck test check build up down
 
-setup: ## Install Python and frontend dependencies
-	uv sync
+setup: ## Install Python (with local models) and frontend dependencies
+	uv sync --extra models
 	pnpm --dir apps/web install --frozen-lockfile
 
-index: ## Build the index bundle from the enabled sources
+index: ## Build a lexical-only index bundle (no models needed)
 	uv run faultgraph index
 
-dev: index ## Build the index, then run the API and the frontend together
+index-dense: ## Build the index bundle with dense vectors
+	uv run faultgraph index --dense
+
+eval: index-dense ## Run the retrieval ablation and write evals/results
+	uv run faultgraph eval-retrieval
+
+dev: index-dense ## Build the index, then run the API and the frontend together
 	$(MAKE) -j2 api web
 
 api:
-	uv run faultgraph serve --reload
+	FAULTGRAPH_LOCAL_MODELS=true uv run faultgraph serve --reload
 
 web:
 	pnpm --dir apps/web dev

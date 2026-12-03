@@ -19,7 +19,7 @@ ALLOWED_INTERNAL = {
     "domain": {"domain"},
     "retrieval": {"domain", "retrieval"},
     "scenarios": {"domain", "scenarios"},
-    "ingestion": {"domain", "ingestion"},
+    "ingestion": {"domain", "ingestion", "retrieval"},
 }
 
 
