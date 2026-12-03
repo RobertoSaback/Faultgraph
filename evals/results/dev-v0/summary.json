@@ -1,0 +1,85 @@
+{
+  "dataset": "dev-v0",
+  "index_version": "idx_13041c358dee",
+  "created_at": "2026-12-03T19:32:48+00:00",
+  "code_version": "0.1.0",
+  "commit": "d00c41b",
+  "machine": "x86_64, Linux, CPU only",
+  "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405e",
+  "rerank_model": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44",
+  "answerable_queries": 15,
+  "unanswerable_queries": 1,
+  "relevant_from_grade": 2,
+  "summaries": [
+    {
+      "config": "E0",
+      "label": "BM25 only",
+      "metrics": {
+        "precision@5": 0.2933,
+        "recall@5": 0.6156,
+        "recall@10": 0.7067,
+        "mrr@10": 0.7222,
+        "ndcg@10": 0.6453
+      },
+      "latency_p50_ms": 0.182,
+      "latency_p95_ms": 0.449,
+      "degraded_queries": 0
+    },
+    {
+      "config": "E1",
+      "label": "Dense only",
+      "metrics": {
+        "precision@5": 0.32,
+        "recall@5": 0.7044,
+        "recall@10": 0.92,
+        "mrr@10": 0.8889,
+        "ndcg@10": 0.8042
+      },
+      "latency_p50_ms": 14.764,
+      "latency_p95_ms": 16.731,
+      "degraded_queries": 0
+    },
+    {
+      "config": "E1r",
+      "label": "Dense + rerank",
+      "metrics": {
+        "precision@5": 0.3467,
+        "recall@5": 0.74,
+        "recall@10": 0.9033,
+        "mrr@10": 0.9222,
+        "ndcg@10": 0.8388
+      },
+      "latency_p50_ms": 318.756,
+      "latency_p95_ms": 372.248,
+      "degraded_queries": 0
+    },
+    {
+      "config": "E2",
+      "label": "BM25 + dense + RRF",
+      "metrics": {
+        "precision@5": 0.3467,
+        "recall@5": 0.7511,
+        "recall@10": 0.89,
+        "mrr@10": 0.73,
+        "ndcg@10": 0.7161
+      },
+      "latency_p50_ms": 14.563,
+      "latency_p95_ms": 16.481,
+      "degraded_queries": 0
+    },
+    {
+      "config": "E3",
+      "label": "E2 + rerank",
+      "metrics": {
+        "precision@5": 0.3467,
+        "recall@5": 0.74,
+        "recall@10": 0.89,
+        "mrr@10": 0.9222,
+        "ndcg@10": 0.8264
+      },
+      "latency_p50_ms": 335.397,
+      "latency_p95_ms": 413.439,
+      "degraded_queries": 0
+    }
+  ]
+}
