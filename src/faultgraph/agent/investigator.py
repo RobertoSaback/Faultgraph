@@ -97,8 +97,12 @@ class _Meter:
         return True
 
 
+StepObserver = Callable[[TraceStep], Awaitable[None]]
+
+
 class State(TypedDict, total=False):
     request: InvestigationRequest
+    on_step: StepObserver | None
     meter: _Meter
     trace: tuple[TraceStep, ...]
     next_node: str
@@ -137,10 +141,18 @@ class Investigator:
         self._deps = deps
         self._graph = self._build()
 
-    async def investigate(self, request: InvestigationRequest) -> FinalAnswer:
+    async def investigate(
+        self, request: InvestigationRequest, on_step: StepObserver | None = None
+    ) -> FinalAnswer:
+        """Run to a terminal answer. `on_step` is told each decision as it is made.
+
+        Cancelling the task that awaits this stops the investigation at once, including
+        a model call in flight.
+        """
         meter = _Meter(self._deps.limits)
         initial: State = {
             "request": request,
+            "on_step": on_step,
             "meter": meter,
             "trace": (),
             "attempt": 0,
@@ -221,6 +233,9 @@ class Investigator:
                 node=name, elapsed_ms=int((time.perf_counter() - started) * 1000), detail=detail
             )
             update["trace"] = (*state.get("trace", ()), step)
+            observer = state.get("on_step")
+            if observer is not None:
+                await observer(step)
             return update
 
         return run

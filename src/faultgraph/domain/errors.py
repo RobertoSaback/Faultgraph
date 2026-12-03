@@ -34,5 +34,9 @@ class ConflictError(FaultGraphError):
     """The request was based on a stale revision or an invalid state."""
 
 
+class SaturatedError(FaultGraphError):
+    """The system is at capacity. The same request may succeed shortly."""
+
+
 class QuotaExceededError(FaultGraphError):
     """A session or global limit was reached."""

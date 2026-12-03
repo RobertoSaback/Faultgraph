@@ -17,7 +17,7 @@ from faultgraph.scenarios.engine import ENGINE_VERSION, MetricPoint, ObservableE
 from faultgraph.scenarios.presets import Preset
 from faultgraph.scenarios.projection import answer_key, apply_gaps
 from faultgraph.scenarios.topology import RESOURCE_IDS
-from faultgraph.storage import db, scenario_store
+from faultgraph.storage import db, investigation_store, scenario_store
 from faultgraph.storage.scenario_store import ScenarioRunRow, SessionRow
 
 ControlAction = Literal["pause", "resume", "set_speed", "advance", "reset"]
@@ -190,6 +190,12 @@ class ScenarioService:
         if not updated:
             raise ConflictError("the scenario run changed; reload it and try again")
         if action == "reset":
+            # Work in progress about the discarded run is cancelled; finished answers stay.
+            conn = db.connect(self._settings.db_path)
+            try:
+                investigation_store.cancel_for_scenario_run(conn, run_id, now)
+            finally:
+                conn.close()
             # A reset never rewinds: it cancels this run and starts a fresh one.
             config = ScenarioConfig.model_validate(run.public_config) if run.public_config else None
             return self.create_run(session, run.preset_id, config)

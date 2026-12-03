@@ -12,6 +12,25 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
+  # Runs queued Investigations. Same image as the API, sharing its database volume.
+  worker:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    command: ["faultgraph", "worker"]
+    environment:
+      FAULTGRAPH_PROFILE: local
+    volumes:
+      - data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   web:
     build:
       context: .

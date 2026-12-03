@@ -5,7 +5,8 @@ from fastapi import APIRouter, Request, Response, status
 from pydantic import BaseModel
 
 from faultgraph import __version__
-from faultgraph.storage import db
+from faultgraph.application.scenario_runs import wall_clock_ms
+from faultgraph.storage import db, investigation_store
 
 router = APIRouter(prefix="/health", tags=["health"])
 
@@ -30,11 +31,14 @@ def live() -> Liveness:
 def ready(request: Request, response: Response) -> Readiness:
     settings = request.app.state.settings
     database: Literal["ok", "failed"] = "failed"
+    worker: Literal["ok", "failed"] = "failed"
     try:
         conn = db.connect(settings.db_path)
         try:
             if db.schema_version(conn) == db.expected_version():
                 database = "ok"
+                if investigation_store.worker_alive(conn, wall_clock_ms()):
+                    worker = "ok"
         finally:
             conn.close()
     except (sqlite3.Error, OSError):
@@ -46,5 +50,7 @@ def ready(request: Request, response: Response) -> Readiness:
     return Readiness(
         status="ready" if is_ready else "not_ready",
         profile=settings.profile.value,
-        components={"database": database, "index": index},
+        # Without a worker, Investigations queue up but everything else works, so it is
+        # reported here and does not decide readiness.
+        components={"database": database, "index": index, "worker": worker},
     )
