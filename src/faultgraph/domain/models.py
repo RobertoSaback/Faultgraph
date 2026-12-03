@@ -53,4 +53,24 @@ class Claim(StrictModel):
     evidence_ids: tuple[str, ...] = ()
 
 
-__all__ = ["Claim", "Evidence", "StrictModel", "TimeRange", "ToolResult"]
+class Chunk(StrictModel):
+    """A retrievable excerpt of one corpus document, tied to one chunker version."""
+
+    chunk_id: str
+    doc_id: str
+    section_id: str
+    section_path: tuple[str, ...]
+    ordinal: int = Field(ge=0)
+    title: str
+    text: str = Field(min_length=1)
+    source_type: str
+    services: tuple[str, ...]
+    language: str
+    source_ref: str
+    content_hash: str
+    chunker_version: str
+    token_estimate: int = Field(ge=1)
+    visibility: str = "public"
+
+
+__all__ = ["Chunk", "Claim", "Evidence", "StrictModel", "TimeRange", "ToolResult"]

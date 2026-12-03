@@ -32,6 +32,28 @@ _Avoid_: scenario, fault, preset
 The private cause injected into a Scenario Run. The investigator never sees it.
 _Avoid_: ground truth, gold label, gabarito
 
+### Corpus
+
+**Source**:
+One allowlisted document of the corpus, with a recorded rights review.
+_Avoid_: file, page, doc
+
+**Runbook**:
+A Source written for this project that describes how to recognise and handle one kind of failure.
+_Avoid_: playbook, guide
+
+**Section**:
+The content under one heading of a Source. It is the unit that Relevance Judgments point at.
+_Avoid_: chunk, passage
+
+**Chunk**:
+A retrievable excerpt of one Section, produced by one version of the chunker.
+_Avoid_: section, passage, document
+
+**Index Bundle**:
+An immutable, checksummed set of files holding every Chunk of one corpus version.
+_Avoid_: index, snapshot, database
+
 ### Investigation
 
 **Investigation**:

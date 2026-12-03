@@ -20,6 +20,7 @@ class Settings(BaseSettings):
 
     db_path: Path = Path("var/faultgraph.sqlite3")
     index_root: Path = Path("var/indexes")
+    sources_file: Path = Path("data/sources.yaml")
 
     max_investigations_per_session_per_day: int = Field(default=5, ge=0)
     max_investigations_global_per_day: int = Field(default=20, ge=0)
