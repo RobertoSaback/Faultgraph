@@ -34,7 +34,7 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-06 | Plain `sqlite3` with versioned SQL migrations; no SQLAlchemy or Alembic | Leases and `BEGIN IMMEDIATE` are clearer in direct SQL | accepted |
 | D-07 | The MVP is English-only (corpus, runbooks, queries, interface) with `BAAI/bge-small-en-v1.5` | A multilingual model later means reindexing and re-benchmarking | accepted |
 | D-08 | Reranker starts as `cross-encoder/ms-marco-MiniLM-L6-v2`; move to a BGE reranker only if M2 shows a gain worth the RAM | 15 GB of RAM and no dedicated GPU on the development machine | provisional |
-| D-09 | Development LLM is Ollama with `qwen3:4b`; CI uses a stub provider | Free and already installed; structured-output reliability still to be validated | provisional |
+| D-09 | Development LLM is Ollama with `qwen3:4b`; CI uses a stub provider | Free and already installed. With schema-constrained decoding every structured output in the M4 evaluation runs was valid (former O-04) | accepted |
 | D-10 | Preset, Scenario Run and Incident are distinct terms (see glossary) | Separates what was injected from what was observed | accepted |
 | D-11 | Milestones follow M0–M10 from the implementation guide | The guide prevails on technical detail | accepted |
 | D-12 | The Custom Incident Builder is part of the MVP; the first Presets are Healthy, SQS Backlog, Lambda Timeout and Insufficient Evidence | The builder proves the simulation generates data instead of swapping canned charts | accepted |
@@ -81,6 +81,8 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-53 | An Investigation may take 300 s by default, not the 90 s of the guide | The local model on a CPU needs two to three minutes; the public demo will set its own limit with its own model | provisional |
 | D-54 | A passage counts as relevant from a raw cross-encoder score of 0.0. Without a reranker, relevance is reported as unverified and a knowledge answer is at most partial | The threshold is uncalibrated; it separates the two out-of-corpus cases tried so far and nothing more is claimed | provisional |
 | D-55 | M4 exposes the investigator through the CLI only; Investigations get HTTP routes, persistence and quotas in M5 | Matches the milestone split | accepted |
+| D-56 | Documents are searched with the question as asked. The model's rewritten variants are not searched; the rewrite only classifies the intent and names entities | E4 on dev-v0 ranked worse than E3 (Recall@10 0.781 against 0.890). Reranking the fused variants against the original question instead gave exactly the E3 numbers, so the variants add a model call and no measured gain | provisional |
+| D-57 | An evaluation report labels its commit `+uncommitted` when source or data files differ from it | Results must be reproducible from the commit they name | accepted |
 
 ## Decision records
 
@@ -111,7 +113,8 @@ Decisions still to be taken are tracked here until settled.
 | O-01 | Which AWS account is used for M8, and does it still have credits? | M8 |
 | O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
 | O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
-| O-04 | Does `qwen3:4b` produce reliable structured output? If not, D-09 changes | M4 |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
 | O-07 | On dev-v0, RRF fusion without reranking scores below dense search alone. Is that the unstemmed BM25, the equal weights, or the dataset? | Before M4, on a reviewed dataset |
+| O-08 | Verification checks Citations and numbers, not whether a sentence follows from its Evidence. In the M4 run on the backlog case, a summary said that "messages sent to the queue increased" while the Evidence shows a steady arrival rate, and it passed. Does a model judge catch this reliably? | M7 |
+| O-09 | Is query rewriting worth keeping at all for retrieval (D-56), once measured on a reviewed dataset? | M7 |
 | O-05 | Does the BGE reranker beat MiniLM by enough to justify the RAM? | M2 |
