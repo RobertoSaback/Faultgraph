@@ -5,16 +5,23 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from faultgraph import __version__
-from faultgraph.api.routes import health, knowledge
+from faultgraph.api.routes import health, knowledge, retrieval
 from faultgraph.domain.errors import BundleError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import load_current_bundle
+from faultgraph.retrieval.contracts import EmbeddingProvider, Reranker
 from faultgraph.storage import db
+from faultgraph.wiring import build_searcher, load_embedder, load_reranker
 
 logger = logging.getLogger("uvicorn.error")
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    embedder: EmbeddingProvider | None = None,
+    reranker: Reranker | None = None,
+) -> FastAPI:
+    """Build the API. Models can be injected; otherwise `local_models` decides."""
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -25,16 +32,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             conn.close()
         try:
-            app.state.bundle = load_current_bundle(settings.index_root)
+            bundle = load_current_bundle(settings.index_root)
+            models = (embedder, reranker)
+            if settings.local_models and embedder is None and reranker is None:
+                models = (load_embedder(settings), load_reranker(settings))
+            app.state.searcher = build_searcher(bundle, *models)
+            app.state.bundle = bundle
         except BundleError as exc:
             # Readiness reports the missing index; the process still starts.
             logger.warning("no index bundle loaded: %s", exc)
             app.state.bundle = None
+            app.state.searcher = None
         yield
 
     app = FastAPI(title="FaultGraph API", version=__version__, lifespan=lifespan)
     app.state.settings = settings
     app.state.bundle = None
+    app.state.searcher = None
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(knowledge.router, prefix="/api/v1")
+    app.include_router(retrieval.router, prefix="/api/v1")
     return app

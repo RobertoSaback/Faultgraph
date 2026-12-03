@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     index_root: Path = Path("var/indexes")
     sources_file: Path = Path("data/sources.yaml")
 
+    # Local models need the optional `models` extra. Off by default so tests and CI stay light.
+    local_models: bool = False
+    embedding_model: str = "BAAI/bge-small-en-v1.5"
+    embedding_revision: str = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
+    rerank_model: str = "cross-encoder/ms-marco-MiniLM-L6-v2"
+    rerank_revision: str = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
+
     max_investigations_per_session_per_day: int = Field(default=5, ge=0)
     max_investigations_global_per_day: int = Field(default=20, ge=0)
     max_concurrent_investigations: int = Field(default=2, ge=1)

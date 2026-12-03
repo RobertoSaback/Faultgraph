@@ -56,10 +56,15 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-28 | SQL migrations ship inside the package (`faultgraph/storage/migrations`), not in a root `migrations/` folder | The installed package and the container image carry their own schema | accepted |
 | D-29 | Every environment variable uses the `FAULTGRAPH_` prefix | The guide mixed prefixed and bare names | accepted |
 | D-30 | Until its terms are reviewed, no AWS documentation is ingested; the corpus is project-owned documents only | Redistribution rights are unverified | accepted |
-| D-31 | Chunks follow sections. Sizes use a word-and-punctuation estimate, not a model tokenizer | No model dependency in M1; M2 must check real truncation against the embedding model | provisional |
+| D-31 | Chunks follow sections. Sizes use a word-and-punctuation estimate; the bundle build counts real tokens and records any truncated chunk | No model dependency for chunking; the M2 build found no truncated chunk | accepted |
 | D-32 | Relevance Judgments point at sections (`doc_id#section-slug`), not chunks | Judgments survive a change of chunker | accepted |
 | D-33 | The index bundle is built into the API image and served read-only | The image is self-contained and the index cannot drift from the code | accepted |
 | D-34 | Runbooks carry no revision section; the content hash and git history track versions | Six near-identical boilerplate chunks would pollute retrieval | accepted |
+| D-35 | Local models are an optional extra (`models`), with CPU-only PyTorch and pinned model revisions; tests and CI use deterministic fakes | The default PyTorch wheels pull gigabytes of GPU libraries; CI must stay fast and offline | accepted |
+| D-36 | The BM25 index is rebuilt in memory when a bundle loads, not persisted; the tokenizer version is part of the index version | Rebuilding takes milliseconds at this scale and removes a directory of files to checksum | provisional |
+| D-37 | A bundle with dense vectors has a different index version from a lexical-only one, and is never searched with another embedding model or revision | Vectors of different models must not mix | accepted |
+| D-38 | The Docker image carries no models until the investigation worker exists (M5); search inside it is lexical-only and flagged as degraded | Inference belongs in the worker, not the HTTP process, and the models triple the image size | provisional |
+| D-39 | Retrieval metrics are computed over sections, with grade 2 or higher as relevant for binary metrics | Matches D-32; one section can span several chunks | accepted |
 
 ## Decision records
 
@@ -91,4 +96,5 @@ Decisions still to be taken are tracked here until settled.
 | O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
 | O-04 | Does `qwen3:4b` produce reliable structured output? If not, D-09 changes | M4 |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
+| O-07 | On dev-v0, RRF fusion without reranking scores below dense search alone. Is that the unstemmed BM25, the equal weights, or the dataset? | Before M4, on a reviewed dataset |
 | O-05 | Does the BGE reranker beat MiniLM by enough to justify the RAM? | M2 |
