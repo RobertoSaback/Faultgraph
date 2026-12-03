@@ -1,0 +1,21 @@
+preset_id: insufficient-evidence
+version: 1
+title: Insufficient evidence
+description: Orders are failing, and part of the telemetry needed to explain why is unavailable.
+config:
+  incoming_requests_per_min: 30
+  execution_duration_s: 25
+  worker_timeout_s: 20
+  visibility_timeout_s: 25
+  worker_concurrency: 4
+  max_receive_count: 3
+  seed: 7
+deployments:
+  - virtual_offset_ms: 0
+    resource_id: order-worker
+    version: v42
+gaps:
+  logs_unavailable_for: [order-worker]
+  deployments_unavailable: true
+  metrics_unavailable:
+    - [order-worker, Duration]

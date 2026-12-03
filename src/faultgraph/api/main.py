@@ -5,11 +5,13 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from faultgraph import __version__
-from faultgraph.api.routes import health, knowledge, retrieval
+from faultgraph.api.routes import health, knowledge, retrieval, scenarios, sessions
+from faultgraph.application.scenario_runs import ScenarioService
 from faultgraph.domain.errors import BundleError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import load_current_bundle
 from faultgraph.retrieval.contracts import EmbeddingProvider, Reranker
+from faultgraph.scenarios.presets import load_presets
 from faultgraph.storage import db
 from faultgraph.wiring import build_searcher, load_embedder, load_reranker
 
@@ -49,7 +51,10 @@ def create_app(
     app.state.settings = settings
     app.state.bundle = None
     app.state.searcher = None
+    app.state.scenarios = ScenarioService(settings, load_presets(settings.presets_dir))
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(knowledge.router, prefix="/api/v1")
     app.include_router(retrieval.router, prefix="/api/v1")
+    app.include_router(sessions.router, prefix="/api/v1")
+    app.include_router(scenarios.router, prefix="/api/v1")
     return app

@@ -15,7 +15,8 @@ COPY data /app/data
 ENV PATH="/app/.venv/bin:$PATH" \
     FAULTGRAPH_DB_PATH=/data/faultgraph.sqlite3 \
     FAULTGRAPH_INDEX_ROOT=/app/indexes \
-    FAULTGRAPH_SOURCES_FILE=/app/data/sources.yaml
+    FAULTGRAPH_SOURCES_FILE=/app/data/sources.yaml \
+    FAULTGRAPH_PRESETS_DIR=/app/data/scenarios/presets
 # The bundle is built into the image and served read-only.
 RUN faultgraph index && chmod -R a-w /app/indexes
 USER faultgraph

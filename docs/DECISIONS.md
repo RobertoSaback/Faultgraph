@@ -65,6 +65,13 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-37 | A bundle with dense vectors has a different index version from a lexical-only one, and is never searched with another embedding model or revision | Vectors of different models must not mix | accepted |
 | D-38 | The Docker image carries no models until the investigation worker exists (M5); search inside it is lexical-only and flagged as degraded | Inference belongs in the worker, not the HTTP process, and the models triple the image size | provisional |
 | D-39 | Retrieval metrics are computed over sections, with grade 2 or higher as relevant for binary metrics | Matches D-32; one section can span several chunks | accepted |
+| D-40 | A Scenario Run is simulated in full and stored at creation; running, paused and finished are derived from the stored clock on each read, with no background process | Nothing needs to tick; a restart of the API loses no state | accepted |
+| D-41 | The simulator draws failures from SHA-256 of the seed and the order, not from a shared random stream | Changing one control does not reshuffle which orders fail under another | accepted |
+| D-42 | A metric period is `[start, end)` and its point is stamped with the period end; a period with no samples has a null value, not zero | A point becomes visible only when its whole period is in the past; "no data" stays distinguishable from zero | accepted |
+| D-43 | The default visibility timeout is 60 s, not the 180 s of the guide, and the clock allows 30x besides 1x, 5x and 10x | With 180 s a five-minute run rarely reaches the dead-letter queue; 30x shows a full run in ten seconds | provisional |
+| D-44 | The session token exists only in an HttpOnly cookie; the database stores a SHA-256 prefix of it as the session id | A leaked database does not leak usable sessions | accepted |
+| D-45 | A Scenario Run of a Preset exposes neither the preset's configuration nor the seed; a custom run exposes the configuration its owner sent | A Preset's configuration is its Answer Key | accepted |
+| D-46 | A telemetry source that a run withholds answers with an error (`SOURCE_UNAVAILABLE`), never with an empty result | Empty would read as "nothing happened" | accepted |
 
 ## Decision records
 

@@ -1,0 +1,8 @@
+preset_id: healthy
+version: 1
+title: Healthy infrastructure
+description: Orders arrive within the capacity of the workers. Nothing is failing.
+config:
+  incoming_requests_per_min: 100
+  execution_duration_s: 2
+  worker_concurrency: 5
