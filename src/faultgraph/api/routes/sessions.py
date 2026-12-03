@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 from faultgraph.api.deps import SESSION_COOKIE, Service, Session
 from faultgraph.domain.enums import Profile
+from faultgraph.storage.scenario_store import SessionRow
 
 router = APIRouter(tags=["sessions"])
 
@@ -14,8 +15,10 @@ class SessionResponse(BaseModel):
     limits: dict[str, int]
 
 
-def _body(request: Request, expires_at_ms: int) -> SessionResponse:
+def _body(request: Request, session: SessionRow) -> SessionResponse:
     settings = request.app.state.settings
+    expires_at_ms = session.expires_at_ms
+    left = request.app.state.investigations.quota(session)
     return SessionResponse(
         expires_at_ms=expires_at_ms,
         profile=settings.profile.value,
@@ -23,6 +26,7 @@ def _body(request: Request, expires_at_ms: int) -> SessionResponse:
         limits={
             "scenario_runs_per_day": settings.max_scenario_runs_per_session_per_day,
             "investigations_per_day": settings.max_investigations_per_session_per_day,
+            **left,
         },
     )
 
@@ -41,9 +45,9 @@ def create_session(request: Request, response: Response, service: Service) -> Se
         secure=settings.profile is not Profile.LOCAL,
         path="/api",
     )
-    return _body(request, session.expires_at_ms)
+    return _body(request, session)
 
 
 @router.get("/session")
 def get_session(request: Request, session: Session) -> SessionResponse:
-    return _body(request, session.expires_at_ms)
+    return _body(request, session)

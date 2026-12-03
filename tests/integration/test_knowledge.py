@@ -40,5 +40,9 @@ def test_without_a_bundle_the_api_is_not_ready(tmp_path: Path) -> None:
     with _client(tmp_path, None) as client:
         ready = client.get("/api/v1/health/ready")
         assert ready.status_code == 503
-        assert ready.json()["components"] == {"database": "ok", "index": "failed"}
+        assert ready.json()["components"] == {
+            "database": "ok",
+            "index": "failed",
+            "worker": "failed",
+        }
         assert client.get("/api/v1/knowledge/sources").status_code == 503

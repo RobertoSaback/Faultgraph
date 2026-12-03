@@ -29,7 +29,7 @@ def test_ready_with_a_migrated_database_and_a_bundle(tmp_path: Path, corpus: Pat
     assert response.json() == {
         "status": "ready",
         "profile": "local",
-        "components": {"database": "ok", "index": "ok"},
+        "components": {"database": "ok", "index": "ok", "worker": "failed"},
     }
 
 
@@ -38,4 +38,8 @@ def test_not_ready_when_the_schema_is_missing(tmp_path: Path) -> None:
     client = TestClient(create_app(_settings(tmp_path)))
     response = client.get("/api/v1/health/ready")
     assert response.status_code == 503
-    assert response.json()["components"] == {"database": "failed", "index": "failed"}
+    assert response.json()["components"] == {
+        "database": "failed",
+        "index": "failed",
+        "worker": "failed",
+    }

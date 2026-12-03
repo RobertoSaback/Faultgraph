@@ -3,9 +3,9 @@
 from faultgraph.agent.investigator import AgentDeps, AgentLimits, Investigator
 from faultgraph.agent.knowledge import Searcher
 from faultgraph.agent.schemas import ResourceInfo
-from faultgraph.domain.errors import ConfigurationError
+from faultgraph.domain.errors import BundleError, ConfigurationError
 from faultgraph.domain.settings import Settings
-from faultgraph.ingestion.bundle import Bundle, load_dense_matrix
+from faultgraph.ingestion.bundle import Bundle, load_current_bundle, load_dense_matrix
 from faultgraph.providers.llm import LLMProvider, NoLLMProvider
 from faultgraph.providers.simulated_telemetry import SimulatedTelemetryProvider
 from faultgraph.retrieval.bm25 import Bm25Index
@@ -92,3 +92,14 @@ def build_investigator(
             ),
         )
     )
+
+
+def load_knowledge(settings: Settings) -> tuple[Bundle | None, HybridSearcher | None]:
+    """Load the current bundle and a searcher over it, with local models if enabled."""
+    try:
+        bundle = load_current_bundle(settings.index_root)
+    except BundleError:
+        return None, None
+    embedder = load_embedder(settings) if settings.local_models else None
+    reranker = load_reranker(settings) if settings.local_models else None
+    return bundle, build_searcher(bundle, embedder, reranker)

@@ -1,4 +1,5 @@
 import argparse
+import contextlib
 from pathlib import Path
 
 import uvicorn
@@ -26,6 +27,7 @@ def main() -> None:
     ask.add_argument("--preset", default=None, help="observe a new Scenario Run of this preset")
     ask.add_argument("--at", type=int, default=180, help="virtual seconds into the run")
     ask.add_argument("--json", action="store_true", help="print the full answer as JSON")
+    commands.add_parser("worker", help="run queued investigations")
     serve = commands.add_parser("serve", help="run the API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -88,6 +90,29 @@ def main() -> None:
 
         answer = LocalInvestigations(settings).ask(args.question, args.preset, args.at)
         print(answer.model_dump_json(indent=2) if args.json else render_answer(answer))
+    elif args.command == "worker":
+        import asyncio
+        import logging
+
+        from faultgraph.application.investigation_jobs import Worker
+        from faultgraph.wiring import build_investigator, load_knowledge
+
+        logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+        conn = db.connect(settings.db_path)
+        try:
+            db.migrate(conn)
+        finally:
+            conn.close()
+        knowledge, knowledge_searcher = load_knowledge(settings)
+        worker = Worker(settings, build_investigator(settings, knowledge, knowledge_searcher))
+        logging.info(
+            "worker %s started (model: %s, documents: %s)",
+            worker.worker_id,
+            settings.llm_provider,
+            "yes" if knowledge else "no",
+        )
+        with contextlib.suppress(KeyboardInterrupt):
+            asyncio.run(worker.run_forever())
     elif args.command == "eval-agent":
         from faultgraph.evaluation.agent_runner import render_agent_report, run_agent_evaluation
 

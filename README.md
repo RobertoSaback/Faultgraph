@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M4 (investigator). An evidence-bound agent answers questions about a Scenario Run and about the corpus from the command line, with Citations, abstention and bounded budgets. It has no HTTP route or interface yet.
+**Status:** milestone M5 (API and jobs). Investigations are queued over HTTP, run by a worker under a lease, streamed as events and bounded by quotas. The interface is still the placeholder shell.
 
 ## Run it locally
 
@@ -12,7 +12,7 @@ Requires [uv](https://docs.astral.sh/uv/), Node 24 with pnpm, and optionally Doc
 
 ```bash
 make setup   # install dependencies, including local models (CPU-only PyTorch)
-make dev     # build the index, then API on :8000 and frontend on :3000
+make dev     # build the index, then API on :8000, a worker and frontend on :3000
 make check   # lint, type checks and tests
 ```
 
@@ -90,6 +90,23 @@ authorize > rewrite > plan > collect > assemble > gate > generate > verify > fin
 
 Terminal statuses: `answered`, `partial`, `insufficient_evidence`, `needs_clarification`, `failed`.
 
+### Over HTTP
+
+```bash
+curl -b jar -X POST localhost:8000/api/v1/investigations -H 'content-type: application/json' \
+  -d '{"question": "Why is the queue growing?", "scenario_run_id": "<scenario_run_id>"}'
+curl -b jar -N localhost:8000/api/v1/investigations/<investigation_id>/events/stream
+curl -b jar localhost:8000/api/v1/investigations/<investigation_id>
+```
+
+- `POST /investigations` answers `202` at once. It freezes what may be observed (the Scenario Run up to its clock at that moment) and reserves quota in the same transaction. An `Idempotency-Key` header makes a retry return the first Investigation.
+- A **worker** (`make worker`, or the `worker` container) claims queued Investigations under a lease with a random token and renews it with a heartbeat. Every write names the token. If a worker dies, its Investigation is marked failed when the lease expires; it is not retried on its own.
+- **Events** are stored first and then served, as server-sent events resumable with `Last-Event-ID` or by polling `/events?after_seq=`. They carry the decision of each step, never prompts or model reasoning.
+- **Cancellation** (`POST .../cancel`) is idempotent. A queued Investigation is cancelled at once; a running one within a heartbeat, aborting a model call in flight. Quota is not refunded.
+- Resetting a Scenario Run cancels its Investigations in progress and keeps the finished ones.
+- Other routes: `GET /investigations`, `.../trace`, `.../evidence/{evidence_id}`. Another session gets `404` for all of them.
+- Limits per day: 5 Investigations per session and 20 in total by default, 10 queued at a time, 2 running at a time.
+
 ### Measured behaviour
 
 `make eval-agent` runs [ten fixed cases](evals/datasets/agent-dev-v0) with `qwen3:4b` on a CPU. [Latest run](evals/results/agent-dev-v0/report.md): all ten ended in the expected status, the four cases that should not be answered were declined, no Citation pointed at missing Evidence, and the case with withheld logs named no failure mode. A case with a model-written answer took 64 to 110 seconds.
@@ -110,9 +127,9 @@ What this does not show:
 | `src/faultgraph/evaluation` | Metrics and the retrieval ablation runner. |
 | `src/faultgraph/scenarios` | Discrete-event engine, virtual clock, Presets and topology. Pure: no I/O besides reading preset files. |
 | `src/faultgraph/agent` | The investigator: graph, planner, tools, Signals, Quality Gate and verification. |
-| `src/faultgraph/application` | Use cases: sessions, Scenario Runs and command-line Investigations. |
+| `src/faultgraph/application` | Use cases: sessions, Scenario Runs, Investigations as jobs and the worker. |
 | `src/faultgraph/providers` | Telemetry and LLM interfaces, the simulated telemetry provider, and the Ollama and stub models. |
-| `src/faultgraph/storage` | SQLite connection, SQL migrations and the Scenario Run store. |
+| `src/faultgraph/storage` | SQLite connection, SQL migrations, and the Scenario Run and Investigation stores. |
 | `src/faultgraph/api` | FastAPI application. |
 | `apps/web` | Next.js frontend. |
 | `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
@@ -130,8 +147,8 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M1 | Corpus | Done |
 | M2 | Hybrid retrieval | Done |
 | M3 | Simulated Cloud Sandbox | Done |
-| M4 | Investigator | In review |
-| M5 | API and jobs | Not started |
+| M4 | Investigator | Done |
+| M5 | API and jobs | In review |
 | M6 | Interface | Not started |
 | M7 | Evaluation | Not started |
 | M8 | Real AWS | Not started |

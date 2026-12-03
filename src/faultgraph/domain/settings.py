@@ -35,6 +35,10 @@ class Settings(BaseSettings):
     max_investigations_per_session_per_day: int = Field(default=5, ge=0)
     max_investigations_global_per_day: int = Field(default=20, ge=0)
     max_concurrent_investigations: int = Field(default=2, ge=1)
+    max_queued_investigations: int = Field(default=10, ge=1)
+    lease_seconds: int = Field(default=30, ge=2)
+    # Origins allowed to send state-changing requests, besides the API's own host.
+    allowed_origins: tuple[str, ...] = ("http://127.0.0.1:3000", "http://localhost:3000")
     max_investigation_seconds: int = Field(default=300, ge=1)
     max_llm_calls: int = Field(default=8, ge=0)
 
