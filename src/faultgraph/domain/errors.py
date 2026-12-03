@@ -18,6 +18,14 @@ class BundleError(FaultGraphError):
     """An index bundle is missing, incomplete or fails its integrity checks."""
 
 
+class LLMUnavailableError(FaultGraphError):
+    """No language model can be reached, or none is configured."""
+
+
+class LLMOutputError(FaultGraphError):
+    """The language model answered, but not with a valid object of the schema."""
+
+
 class NotFoundError(FaultGraphError):
     """The resource does not exist, or does not belong to the caller's session."""
 

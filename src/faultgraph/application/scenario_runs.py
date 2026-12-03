@@ -2,17 +2,21 @@ import hashlib
 import secrets
 import time
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Literal
 
+from faultgraph.domain.enums import DataMode
 from faultgraph.domain.errors import ConflictError, NotFoundError, QuotaExceededError
 from faultgraph.domain.models import StrictModel
 from faultgraph.domain.settings import Settings
+from faultgraph.providers.telemetry import ObservationContext
 from faultgraph.scenarios import clock as virtual_clock
 from faultgraph.scenarios.clock import ClockState
 from faultgraph.scenarios.config import ScenarioConfig, TelemetryGaps
 from faultgraph.scenarios.engine import ENGINE_VERSION, MetricPoint, ObservableEvent, simulate
 from faultgraph.scenarios.presets import Preset
 from faultgraph.scenarios.projection import answer_key, apply_gaps
+from faultgraph.scenarios.topology import RESOURCE_IDS
 from faultgraph.storage import db, scenario_store
 from faultgraph.storage.scenario_store import ScenarioRunRow, SessionRow
 
@@ -218,6 +222,25 @@ class ScenarioService:
         finally:
             conn.close()
         return view, points
+
+    def observation_scope(
+        self, session: SessionRow, run_id: str
+    ) -> tuple[ObservationContext, datetime]:
+        """Freeze what an Investigation may observe: this run, up to the clock right now."""
+        run = self._load(session, run_id)
+        if run.status == "cancelled":
+            raise ConflictError("the scenario run was cancelled")
+        visible = virtual_clock.now_ms(run.clock, self._now())
+        context = ObservationContext(
+            session_id=session.session_id,
+            scenario_run_id=run_id,
+            snapshot_id=f"snap_{run_id[4:12]}_{visible}",
+            data_mode=DataMode.SIMULATED,
+            visible_until_ms=visible,
+            allowed_resource_ids=RESOURCE_IDS,
+        )
+        as_of = datetime.fromtimestamp((run.created_at_wall_ms + visible) / 1000, UTC)
+        return context, as_of
 
     def _load(self, session: SessionRow, run_id: str) -> ScenarioRunRow:
         conn = db.connect(self._settings.db_path)

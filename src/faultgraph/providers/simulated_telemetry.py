@@ -6,6 +6,8 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import JsonValue
+
 from faultgraph.domain.enums import EvidenceKind, EvidenceOrigin, ToolStatus
 from faultgraph.domain.models import Evidence, TimeRange, ToolResult
 from faultgraph.providers.telemetry import ObservationContext
@@ -43,6 +45,7 @@ class SimulatedTelemetryProvider:
                 f"{resource.resource_id} ({resource.service}): {resource.role}",
                 resource.resource_id,
                 None,
+                {"service": resource.service, "role": resource.role},
             )
             for resource in RESOURCES
             if resource.resource_id in context.allowed_resource_ids
@@ -94,6 +97,13 @@ class SimulatedTelemetryProvider:
                             f"{METRIC_PERIOD_S}s periods, value at period end): {values}",
                             resource_id,
                             series[-1].virtual_offset_ms,
+                            {
+                                "metric": metric,
+                                "statistic": statistic,
+                                "unit": series[0].unit,
+                                "period_s": METRIC_PERIOD_S,
+                                "points": [[p.virtual_offset_ms, p.value] for p in series],
+                            },
                         )
                     )
         finally:
@@ -133,6 +143,12 @@ class SimulatedTelemetryProvider:
                 self._log_line(event),
                 resource_id,
                 event.virtual_offset_ms,
+                {
+                    "event_type": event.event_type,
+                    "severity": event.severity,
+                    "offset_ms": event.virtual_offset_ms,
+                    **event.payload,
+                },
             )
             for event in reversed(events)
         )
@@ -146,6 +162,7 @@ class SimulatedTelemetryProvider:
         end_ms = self._visible_until(context, run)
         sample_ms = end_ms - end_ms % (METRIC_PERIOD_S * 1000)
         parts: list[str] = []
+        values: dict[str, JsonValue] = {"offset_ms": sample_ms}
         conn = db.connect(self._db_path)
         try:
             for metric in (
@@ -160,6 +177,7 @@ class SimulatedTelemetryProvider:
                     value = points[-1].value
                     shown = "no data" if value is None else f"{value:g} {points[-1].unit}"
                     parts.append(f"{metric}={shown}")
+                    values[metric] = value
         finally:
             conn.close()
         if not parts:
@@ -174,6 +192,7 @@ class SimulatedTelemetryProvider:
             f"{queue_id} at {_clock(sample_ms)} (approximate): " + ", ".join(parts),
             queue_id,
             sample_ms,
+            values,
         )
         return self._result("get_queue_status", started, (evidence,))
 
@@ -209,6 +228,7 @@ class SimulatedTelemetryProvider:
                 f"{event.payload.get('version')}",
                 resource_id,
                 event.virtual_offset_ms,
+                {"version": event.payload.get("version"), "offset_ms": event.virtual_offset_ms},
             )
             for event in events
             if event.virtual_offset_ms >= start_ms
@@ -258,6 +278,7 @@ class SimulatedTelemetryProvider:
         text: str,
         resource_id: str,
         offset_ms: int | None,
+        data: dict[str, JsonValue] | None = None,
     ) -> Evidence:
         base = run.created_at_wall_ms
         digest = hashlib.sha256(f"{run.scenario_run_id}:{source_ref}".encode()).hexdigest()[:10]
@@ -276,6 +297,7 @@ class SimulatedTelemetryProvider:
                 (base + min(context.visible_until_ms, run.clock.horizon_ms)) / 1000, UTC
             ),
             snapshot_id=context.snapshot_id,
+            data=data,
         )
 
     @staticmethod

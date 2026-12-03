@@ -1,10 +1,13 @@
 import json
 import platform
 import subprocess
+import time
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
 from faultgraph import __version__
+from faultgraph.agent.knowledge import search_variants
 from faultgraph.domain.models import StrictModel
 from faultgraph.evaluation.dataset import RetrievalDataset
 from faultgraph.evaluation.metrics import (
@@ -57,6 +60,7 @@ class EvaluationReport(StrictModel):
     machine: str
     embedding_model: str | None
     rerank_model: str | None
+    rewrite_model: str | None = None
     answerable_queries: int
     unanswerable_queries: int
     relevant_from_grade: int
@@ -69,7 +73,10 @@ def run_retrieval_evaluation(
     bundle: Bundle,
     searcher: HybridSearcher,
     rerank_model: str | None,
+    rewrites: Mapping[str, Sequence[str]] | None = None,
+    rewrite_model: str | None = None,
 ) -> EvaluationReport:
+    """Run every configuration. With `rewrites` (query variants per query id), also E4."""
     section_of = {chunk.chunk_id: chunk.section_id for chunk in bundle.chunks}
     answerable = [query for query in dataset.queries if query.answerable]
     cases: list[CaseResult] = []
@@ -115,6 +122,46 @@ def run_retrieval_evaluation(
             )
         )
 
+    if rewrites is not None:
+        config = CONFIGS["E3"][1].model_copy(update={"final_top_k": 50})
+        rewritten: list[CaseResult] = []
+        for query in answerable:
+            variants = [*rewrites.get(query.query_id, ()), query.text]
+            started = time.perf_counter()
+            order, _, warnings = search_variants(searcher, variants, 50, config)
+            elapsed = (time.perf_counter() - started) * 1000
+            sections = tuple(dict.fromkeys(section_of[item] for item in order))
+            grades = dataset.grades(query.query_id)
+            relevant = {section for section, grade in grades.items() if grade >= RELEVANT_FROM}
+            rewritten.append(
+                CaseResult(
+                    config="E4",
+                    query_id=query.query_id,
+                    ranked_sections=sections[:10],
+                    metrics={
+                        "precision@5": precision_at_k(sections, relevant, 5),
+                        "recall@5": recall_at_k(sections, relevant, 5),
+                        "recall@10": recall_at_k(sections, relevant, 10),
+                        "mrr@10": reciprocal_rank(sections, relevant, 10),
+                        "ndcg@10": ndcg_at_k(sections, grades, 10),
+                    },
+                    latency_ms=round(elapsed, 3),
+                    warnings=warnings,
+                )
+            )
+        cases.extend(rewritten)
+        latencies = [case.latency_ms for case in rewritten]
+        summaries.append(
+            ConfigSummary(
+                config="E4",
+                label="E3 + query rewriting",
+                metrics={metric: _mean(rewritten, metric) for metric in METRICS},
+                latency_p50_ms=percentile(latencies, 50) if latencies else 0.0,
+                latency_p95_ms=percentile(latencies, 95) if latencies else 0.0,
+                degraded_queries=sum(bool(case.warnings) for case in rewritten),
+            )
+        )
+
     info = bundle.manifest.embedding
     return EvaluationReport(
         dataset=dataset.name,
@@ -125,6 +172,7 @@ def run_retrieval_evaluation(
         machine=f"{platform.machine()}, {platform.system()}, CPU only",
         embedding_model=f"{info.model_id}@{info.revision[:12]}" if info else None,
         rerank_model=rerank_model,
+        rewrite_model=rewrite_model if rewrites is not None else None,
         answerable_queries=len(answerable),
         unanswerable_queries=len(dataset.queries) - len(answerable),
         relevant_from_grade=RELEVANT_FROM,
@@ -144,9 +192,19 @@ def _commit() -> str | None:
         out = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, timeout=5
         )
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no", "--", "src", "data"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
     except (OSError, subprocess.SubprocessError):
         return None
-    return out.stdout.strip() or None
+    commit = out.stdout.strip()
+    if not commit:
+        return None
+    # Results from uncommitted code must not pass for results of the commit.
+    return f"{commit}+uncommitted" if dirty.stdout.strip() else commit
 
 
 def write_report(report: EvaluationReport, directory: Path) -> None:
@@ -169,11 +227,14 @@ def render_markdown(report: EvaluationReport) -> str:
         f"- Machine: {report.machine}",
         f"- Embedding model: `{report.embedding_model}`",
         f"- Rerank model: `{report.rerank_model}`",
+        f"- Rewrite model (E4 only): `{report.rewrite_model}`",
         f"- Queries: {report.answerable_queries} answerable, "
         f"{report.unanswerable_queries} unanswerable (excluded from these metrics)",
         f"- Binary relevance: grade {report.relevant_from_grade} or higher",
         "",
         "Metrics are computed over sections. Latency is warm, per query, summed over stages.",
+        "E4 searches the rewritten variants and the original query and fuses the lists; its "
+        "latency excludes the model call that writes the variants.",
         "",
         "| Config | Setup | P@5 | R@5 | R@10 | MRR@10 | nDCG@10 | p50 ms | p95 ms | Degraded |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|",

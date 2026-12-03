@@ -72,6 +72,15 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-44 | The session token exists only in an HttpOnly cookie; the database stores a SHA-256 prefix of it as the session id | A leaked database does not leak usable sessions | accepted |
 | D-45 | A Scenario Run of a Preset exposes neither the preset's configuration nor the seed; a custom run exposes the configuration its owner sent | A Preset's configuration is its Answer Key | accepted |
 | D-46 | A telemetry source that a run withholds answers with an error (`SOURCE_UNAVAILABLE`), never with an empty result | Empty would read as "nothing happened" | accepted |
+| D-47 | In the investigator a model writes only the rewrite and the answer draft; planning, the gate, corrective steps and limitations are code | A small local model is slow and unreliable as a planner; see ADR 0015 | accepted |
+| D-48 | Code computes Signals from Observations. They feed the gate, are given to the model, and become the answer when no model output survives | The investigator still answers with cited Findings when no model is reachable | accepted |
+| D-49 | Verification is deterministic in M4: Citations must exist, numbers must appear in the cited Evidence, a Finding backed only by documents becomes a Hypothesis outside knowledge questions, and causal Findings become Hypotheses when the gate is partial. No model judge until M7 | A judge cannot be trusted before it is validated against annotated cases | provisional |
+| D-50 | The `agent` package may not import `scenarios` or `storage`; an import test enforces it | The Answer Key is out of the investigator's reach by construction, not by care | accepted |
+| D-51 | The model sees short aliases (`E1`, `E2`) and compact renderings of Evidence; the answer carries the real identifiers | Small models garble long identifiers and long metric series | accepted |
+| D-52 | The limit of 6 tool calls counts telemetry tools; document search is bounded separately at 3 cycles per Investigation | A search is local and cheap, and counting it would leave one corrective tool call | provisional |
+| D-53 | An Investigation may take 300 s by default, not the 90 s of the guide | The local model on a CPU needs two to three minutes; the public demo will set its own limit with its own model | provisional |
+| D-54 | A passage counts as relevant from a raw cross-encoder score of 0.0. Without a reranker, relevance is reported as unverified and a knowledge answer is at most partial | The threshold is uncalibrated; it separates the two out-of-corpus cases tried so far and nothing more is claimed | provisional |
+| D-55 | M4 exposes the investigator through the CLI only; Investigations get HTTP routes, persistence and quotas in M5 | Matches the milestone split | accepted |
 
 ## Decision records
 
@@ -91,6 +100,7 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | [0012](adr/0012-plain-sqlite-no-orm.md) | D-06 |
 | [0013](adr/0013-english-only-mvp.md) | D-07 |
 | [0014](adr/0014-simulated-sandbox-until-m8.md) | D-13 |
+| [0015](adr/0015-rules-decide-models-write.md) | D-47, D-48, D-49 |
 
 ## Open
 

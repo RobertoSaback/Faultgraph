@@ -1,12 +1,18 @@
 """Composition root: turns settings and a bundle into ready-to-use components."""
 
+from faultgraph.agent.investigator import AgentDeps, AgentLimits, Investigator
+from faultgraph.agent.knowledge import Searcher
+from faultgraph.agent.schemas import ResourceInfo
 from faultgraph.domain.errors import ConfigurationError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import Bundle, load_dense_matrix
+from faultgraph.providers.llm import LLMProvider, NoLLMProvider
+from faultgraph.providers.simulated_telemetry import SimulatedTelemetryProvider
 from faultgraph.retrieval.bm25 import Bm25Index
 from faultgraph.retrieval.contracts import EmbeddingProvider, Reranker, index_text
 from faultgraph.retrieval.dense import DenseIndex
 from faultgraph.retrieval.hybrid import HybridSearcher
+from faultgraph.scenarios.topology import RESOURCES
 
 
 def load_embedder(settings: Settings) -> EmbeddingProvider:
@@ -42,3 +48,47 @@ def build_searcher(
             )
         dense = DenseIndex(chunk_ids, load_dense_matrix(bundle), embedder)
     return HybridSearcher(bundle.manifest.index_version, bundle.chunks, bm25, dense, reranker)
+
+
+def build_llm(settings: Settings) -> LLMProvider:
+    if settings.llm_provider == "ollama":
+        from faultgraph.providers.ollama import OllamaProvider
+
+        return OllamaProvider(
+            settings.ollama_base_url, settings.llm_model, settings.llm_context_tokens
+        )
+    return NoLLMProvider()
+
+
+def build_investigator(
+    settings: Settings,
+    bundle: Bundle | None,
+    searcher: Searcher | None,
+    llm: LLMProvider | None = None,
+) -> Investigator:
+    """The investigator sees the Cloud Sandbox only as a catalogue and a telemetry provider."""
+    catalog = {
+        resource.resource_id: ResourceInfo(
+            resource_id=resource.resource_id, service=resource.service, metrics=resource.metrics
+        )
+        for resource in RESOURCES
+    }
+    return Investigator(
+        AgentDeps(
+            llm=llm or build_llm(settings),
+            catalog=catalog,
+            searcher=searcher,
+            chunks={chunk.chunk_id: chunk for chunk in bundle.chunks} if bundle else {},
+            telemetry=SimulatedTelemetryProvider(settings.db_path),
+            limits=AgentLimits(
+                max_llm_calls=settings.max_llm_calls,
+                max_tool_calls=settings.max_tool_calls,
+                max_corrective_retries=settings.max_corrective_retries,
+                deadline_seconds=settings.max_investigation_seconds,
+                llm_timeout_seconds=settings.llm_timeout_seconds,
+                llm_context_tokens=settings.llm_context_tokens,
+                llm_max_output_tokens=settings.llm_max_output_tokens,
+                min_rerank_score=settings.min_rerank_score,
+            ),
+        )
+    )

@@ -15,13 +15,25 @@ FORBIDDEN = {
     "scenarios": {"fastapi", "langgraph", "uvicorn", "boto3", "sqlite3"},
     "ingestion": {"fastapi", "langgraph", "uvicorn", "boto3"},
     "application": {"fastapi", "langgraph", "uvicorn"},
+    "agent": {"fastapi", "uvicorn", "sqlite3", "boto3", "httpx"},
 }
 ALLOWED_INTERNAL = {
     "domain": {"domain"},
     "retrieval": {"domain", "retrieval"},
     "scenarios": {"domain", "scenarios"},
     "ingestion": {"domain", "ingestion", "retrieval"},
-    "application": {"domain", "scenarios", "storage", "application"},
+    "application": {
+        "domain",
+        "scenarios",
+        "storage",
+        "application",
+        "providers",
+        "agent",
+        "ingestion",
+        "wiring",
+    },
+    # No `scenarios` and no `storage`: the Answer Key is out of the investigator's reach.
+    "agent": {"domain", "agent", "retrieval", "providers"},
 }
 
 

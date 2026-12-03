@@ -17,6 +17,15 @@ def main() -> None:
     evaluate = commands.add_parser("eval-retrieval", help="run the retrieval ablation")
     evaluate.add_argument("--dataset", type=Path, default=Path("evals/datasets/dev-v0"))
     evaluate.add_argument("--out", type=Path, default=None)
+    evaluate.add_argument("--rewrite", action="store_true", help="also run E4 (needs an LLM)")
+    agent_eval = commands.add_parser("eval-agent", help="run the investigator on fixed cases")
+    agent_eval.add_argument("--dataset", type=Path, default=Path("evals/datasets/agent-dev-v0"))
+    agent_eval.add_argument("--out", type=Path, default=None)
+    ask = commands.add_parser("investigate", help="ask the investigator one question")
+    ask.add_argument("question")
+    ask.add_argument("--preset", default=None, help="observe a new Scenario Run of this preset")
+    ask.add_argument("--at", type=int, default=180, help="virtual seconds into the run")
+    ask.add_argument("--json", action="store_true", help="print the full answer as JSON")
     serve = commands.add_parser("serve", help="run the API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -57,13 +66,42 @@ def main() -> None:
         reranker = load_reranker(settings)
         searcher = build_searcher(bundle, load_embedder(settings), reranker)
         dataset = load_dataset(args.dataset)
-        report = run_retrieval_evaluation(
-            dataset, bundle, searcher, f"{reranker.model_id}@{reranker.revision[:12]}"
-        )
         out = args.out or Path("evals/results") / dataset.name
+        rewrites = None
+        if args.rewrite:
+            from faultgraph.evaluation.rewrites import write_rewrites
+
+            rewrites = write_rewrites(settings, dataset, out / "rewrites.json")
+        report = run_retrieval_evaluation(
+            dataset,
+            bundle,
+            searcher,
+            f"{reranker.model_id}@{reranker.revision[:12]}",
+            rewrites,
+            settings.llm_model,
+        )
         write_report(report, out)
         print(render_markdown(report))
         print(f"written to {out}")
+    elif args.command == "investigate":
+        from faultgraph.application.investigations import LocalInvestigations, render_answer
+
+        answer = LocalInvestigations(settings).ask(args.question, args.preset, args.at)
+        print(answer.model_dump_json(indent=2) if args.json else render_answer(answer))
+    elif args.command == "eval-agent":
+        from faultgraph.evaluation.agent_runner import render_agent_report, run_agent_evaluation
+
+        agent_report = run_agent_evaluation(settings, args.dataset)
+        out = args.out or Path("evals/results") / args.dataset.name
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "summary.json").write_text(
+            agent_report.model_dump_json(indent=2, exclude={"cases"}) + "\n", "utf-8"
+        )
+        (out / "per_case.jsonl").write_text(
+            "".join(case.model_dump_json() + "\n" for case in agent_report.cases), "utf-8"
+        )
+        (out / "report.md").write_text(render_agent_report(agent_report), "utf-8")
+        print(render_agent_report(agent_report))
     else:
         uvicorn.run(
             "faultgraph.api.main:create_app",

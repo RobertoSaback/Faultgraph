@@ -72,6 +72,10 @@ _Avoid_: run, query, chat
 A piece of telemetry visible in a Scenario Run: a metric point, a log record or an event.
 _Avoid_: evidence, signal, data point
 
+**Signal**:
+A fact that code computes from Observations, together with the Evidence it rests on.
+_Avoid_: finding, metric, insight
+
 **Evidence**:
 An item attached to an Investigation under its own identifier. It is either an Observation or a document excerpt.
 _Avoid_: source, context, observation
@@ -91,6 +95,10 @@ _Avoid_: finding, cause
 **Recommendation**:
 A claim proposing an action for a human to take.
 _Avoid_: remediation, fix
+
+**Quality Gate**:
+The rule-based decision on whether the Evidence supports the kind of answer that was asked for.
+_Avoid_: confidence score, judge, guardrail
 
 ### Evaluation
 

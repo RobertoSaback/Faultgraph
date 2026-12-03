@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,7 +35,18 @@ class Settings(BaseSettings):
     max_investigations_per_session_per_day: int = Field(default=5, ge=0)
     max_investigations_global_per_day: int = Field(default=20, ge=0)
     max_concurrent_investigations: int = Field(default=2, ge=1)
-    max_investigation_seconds: int = Field(default=90, ge=1)
+    max_investigation_seconds: int = Field(default=300, ge=1)
+    max_llm_calls: int = Field(default=8, ge=0)
+
+    # Language model. "none" keeps every deterministic part of the investigator working.
+    llm_provider: Literal["none", "ollama"] = "none"
+    llm_model: str = "qwen3:4b"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    llm_timeout_seconds: float = Field(default=180, gt=0)
+    llm_context_tokens: int = Field(default=8192, ge=1024)
+    llm_max_output_tokens: int = Field(default=700, ge=64)
+    # Raw cross-encoder score from which a passage counts as relevant. Uncalibrated.
+    min_rerank_score: float = 0.0
     max_corrective_retries: int = Field(default=2, ge=0)
     max_tool_calls: int = Field(default=6, ge=0)
 
