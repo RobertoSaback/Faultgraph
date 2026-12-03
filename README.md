@@ -38,8 +38,8 @@ curl "localhost:8000/api/v1/knowledge/chunks?source_id=runbook-sqs-backlog"
 ## Retrieval
 
 ```bash
-curl -X POST localhost:8000/api/v1/retrieval/search \\
-  -H 'content-type: application/json' \\
+curl -X POST localhost:8000/api/v1/retrieval/search \
+  -H 'content-type: application/json' \
   -d '{"query": "Would increasing the worker timeout fix this?"}'
 ```
 
