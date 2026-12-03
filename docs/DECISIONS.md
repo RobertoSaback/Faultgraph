@@ -1,0 +1,86 @@
+# Decisions
+
+Index of every decision taken for FaultGraph. Decisions that are hard to reverse also get a full record in [`adr/`](adr/). Domain terms live in [`GLOSSARY.md`](../GLOSSARY.md).
+
+Status: `accepted` (settled), `provisional` (settled until a benchmark says otherwise), `open` (not yet decided).
+
+## Baseline
+
+The eleven decisions proposed in section 18 of the project specification are accepted as the starting point.
+
+| ID | Decision | Status |
+|---|---|---|
+| B-01 | Local-first, with real AWS only in a hybrid `aws-demo` profile | accepted |
+| B-02 | BM25s + NumPy, app-side RRF and a cross-encoder; OpenSearch only as an optional adapter | accepted |
+| B-03 | Documents go through RAG; telemetry goes through structured read-only tools | accepted |
+| B-04 | Quality gate, abstention and a bounded retry budget | accepted |
+| B-05 | SQS at-least-once with idempotency and a DLQ | accepted |
+| B-06 | Modular monolith and a single-agent graph before any multi-agent design | accepted |
+| B-07 | Polling and SSE locally before any cloud WebSocket | accepted |
+| B-08 | Read-only permissions; remediation is executed by humans | accepted |
+| B-09 | Cost limits; every cloud resource is opt-in | accepted |
+| B-10 | Independent Cloud Sandbox, controlled failures, simulated/replay/real providers and a virtual clock | accepted |
+| B-11 | Public VM with Docker Compose, HTTPS, session isolation and quotas; visitors never reach real AWS | accepted |
+
+## Project decisions
+
+| ID | Decision | Why | Status |
+|---|---|---|---|
+| D-01 | This file is the index; `docs/adr/` holds only hard-to-reverse decisions; `GLOSSARY.md` holds domain terms | One place to scan, full records only where they earn it | accepted |
+| D-02 | Decisions, ADRs, glossary, README and code are in English; the Portuguese guide is kept in `docs/` as reference | The repository is a portfolio piece for international roles | accepted |
+| D-03 | The repository stays private until M2 has real benchmark results, then goes public under MIT | Avoid publishing a skeleton with no measured result | accepted |
+| D-04 | Python 3.12 pinned through uv; pnpm for the frontend; no global installs | Torch and sentence-transformers lag behind the newest Python | accepted |
+| D-05 | One installable `faultgraph` package under `src/` | One `pyproject.toml` and one lockfile; layering enforced by an import test | accepted |
+| D-06 | Plain `sqlite3` with versioned SQL migrations; no SQLAlchemy or Alembic | Leases and `BEGIN IMMEDIATE` are clearer in direct SQL | accepted |
+| D-07 | The MVP is English-only (corpus, runbooks, queries, interface) with `BAAI/bge-small-en-v1.5` | A multilingual model later means reindexing and re-benchmarking | accepted |
+| D-08 | Reranker starts as `cross-encoder/ms-marco-MiniLM-L6-v2`; move to a BGE reranker only if M2 shows a gain worth the RAM | 15 GB of RAM and no dedicated GPU on the development machine | provisional |
+| D-09 | Development LLM is Ollama with `qwen3:4b`; CI uses a stub provider | Free and already installed; structured-output reliability still to be validated | provisional |
+| D-10 | Preset, Scenario Run and Incident are distinct terms (see glossary) | Separates what was injected from what was observed | accepted |
+| D-11 | Milestones follow M0–M10 from the implementation guide | The guide prevails on technical detail | accepted |
+| D-12 | The Custom Incident Builder is part of the MVP; the first Presets are Healthy, SQS Backlog, Lambda Timeout and Insufficient Evidence | The builder proves the simulation generates data instead of swapping canned charts | accepted |
+| D-13 | Until M7 the Cloud Sandbox exists only as a simulator; real Lambda code is written in M8 | Writing the real worker earlier duplicates what the simulator covers and delays the agent | accepted |
+| D-14 | The simulator generates every event when a Scenario Run is created; the API exposes only events at or before the virtual clock | Deterministic and easy to test; changing configuration mid-run requires a new Scenario Run | accepted |
+| D-15 | M8 (real AWS) is required for the project to count as done: run once in a dedicated account, capped at US$5, destroyed after the replay is exported | Without a real exported incident the project does not demonstrate AWS | accepted |
+| D-16 | The public demo uses a paid inference API behind `LLMProvider` and quotas, not a local LLM on the VM; the model is chosen after the M4 benchmark | A local LLM needs a 16 GB+ VM running permanently | accepted |
+| D-17 | The public VM runs only during job search, capped at US$15 per month in total; otherwise the fallback is a video plus local execution | Keeps a standing cost from outliving its purpose | accepted |
+| D-18 | Visitors get a limited anonymous session with no sign-up: 5 investigations per session and 20 globally per day | Recruiters do not create accounts to see a demo | accepted |
+| D-19 | The FiQA benchmark is off the critical path; M2 measures directly on the project corpus | Embedding FiQA on CPU takes hours and says nothing about the AWS domain | accepted |
+| D-20 | Default branch is `main`; one branch and one pull request per milestone | Each delivery keeps its CI run and evidence | accepted |
+| D-21 | "Run" is never used alone: the terms are Investigation, Scenario Run and Evaluation Run | The guide used one word for three things | accepted |
+| D-22 | Observation, Evidence and Citation are distinct terms (see glossary) | Not every Observation becomes Evidence | accepted |
+| D-23 | Claim kinds are Finding, Hypothesis and Recommendation | The guide's `observation` kind collided with Observation | accepted |
+| D-24 | Answer Key and Relevance Judgments are distinct terms | They are protected by different mechanisms and used by different evaluators | accepted |
+| D-25 | Resetting a Scenario Run cancels its in-progress Investigations; completed ones stay readable, marked as belonging to the previous Scenario Run | Avoids paying for an answer about a state the visitor discarded | accepted |
+| D-26 | The public VM is a low-cost VPS outside AWS (around 4 GB); AWS is demonstrated by M8 alone | A comparable always-on EC2 instance is expected to exceed the US$15 cap; prices to be checked at M9 | provisional |
+| D-27 | The demo is served from a subdomain of a domain already owned, not a newly bought one | No annual cost and no trademark check | provisional |
+
+## Decision records
+
+| ADR | Covers |
+|---|---|
+| [0001](adr/0001-local-first-with-hybrid-aws.md) | B-01 |
+| [0002](adr/0002-bm25s-numpy-app-side-fusion.md) | B-02 |
+| [0003](adr/0003-documents-by-rag-telemetry-by-tools.md) | B-03 |
+| [0004](adr/0004-quality-gate-abstention-retry-budget.md) | B-04 |
+| [0005](adr/0005-at-least-once-with-idempotency.md) | B-05 |
+| [0006](adr/0006-modular-monolith-single-agent-graph.md) | B-06 |
+| [0007](adr/0007-polling-and-sse-before-websockets.md) | B-07 |
+| [0008](adr/0008-read-only-agent-human-remediation.md) | B-08 |
+| [0009](adr/0009-cost-limits-opt-in-cloud.md) | B-09 |
+| [0010](adr/0010-independent-sandbox-three-providers.md) | B-10 |
+| [0011](adr/0011-public-vm-session-isolation.md) | B-11 |
+| [0012](adr/0012-plain-sqlite-no-orm.md) | D-06 |
+| [0013](adr/0013-english-only-mvp.md) | D-07 |
+| [0014](adr/0014-simulated-sandbox-until-m8.md) | D-13 |
+
+## Open
+
+Decisions still to be taken are tracked here until settled.
+
+| ID | Question | Needed by |
+|---|---|---|
+| O-01 | Which AWS account is used for M8, and does it still have credits? | M8 |
+| O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
+| O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
+| O-04 | Does `qwen3:4b` produce reliable structured output? If not, D-09 changes | M4 |
+| O-05 | Does the BGE reranker beat MiniLM by enough to justify the RAM? | M2 |
