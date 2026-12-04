@@ -1,0 +1,30 @@
+# The only container that listens on the host. Caddy obtains and renews the certificate
+# for FAULTGRAPH_DOMAIN by itself; for "localhost" it uses its own local authority.
+{$FAULTGRAPH_DOMAIN} {
+	encode zstd gzip
+
+	# No visitor request needs a large body: the longest is a question.
+	request_body {
+		max_size 64KB
+	}
+
+	# The API is reached directly, not through the frontend, so that server-sent events
+	# are flushed as they are written.
+	handle /api/* {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}

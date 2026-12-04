@@ -65,6 +65,12 @@ class Settings(BaseSettings):
                 raise ValueError("the public-demo profile cannot enable AWS telemetry")
             if self.data_mode is DataMode.REAL:
                 raise ValueError("the public-demo profile cannot serve real telemetry")
+            if not self.allowed_origins or any(
+                not origin.startswith("https://") for origin in self.allowed_origins
+            ):
+                raise ValueError(
+                    "the public-demo profile needs allowed_origins, and every one must be https"
+                )
         if self.data_mode is DataMode.REAL and not self.aws_enabled:
             raise ValueError("real telemetry requires aws_enabled")
         return self
