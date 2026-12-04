@@ -12,11 +12,13 @@ RUN useradd --create-home --uid 10001 faultgraph \
     && mkdir -p /data && chown faultgraph:faultgraph /data
 COPY --from=build /app/.venv /app/.venv
 COPY data /app/data
+COPY evals/results /app/evals/results
 ENV PATH="/app/.venv/bin:$PATH" \
     FAULTGRAPH_DB_PATH=/data/faultgraph.sqlite3 \
     FAULTGRAPH_INDEX_ROOT=/app/indexes \
     FAULTGRAPH_SOURCES_FILE=/app/data/sources.yaml \
-    FAULTGRAPH_PRESETS_DIR=/app/data/scenarios/presets
+    FAULTGRAPH_PRESETS_DIR=/app/data/scenarios/presets \
+    FAULTGRAPH_EVALS_DIR=/app/evals/results
 # The bundle is built into the image and served read-only.
 RUN faultgraph index && chmod -R a-w /app/indexes
 USER faultgraph

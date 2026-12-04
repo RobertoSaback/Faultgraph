@@ -1,0 +1,68 @@
+{
+  "kind": "retrieval",
+  "dataset": "retrieval-holdout-v1",
+  "dataset_fingerprint": "sha256:7c8026268fec4c1c",
+  "pooled_judgments": 375,
+  "index_version": "idx_13041c358dee",
+  "created_at": "2026-12-04T09:57:54+00:00",
+  "code_version": "0.1.0",
+  "commit": "a3fac7f",
+  "machine": "x86_64, Linux, CPU only",
+  "embedding_model": "BAAI/bge-small-en-v1.5@5c38ec7c405e",
+  "rerank_model": "cross-encoder/ms-marco-MiniLM-L6-v2@233902d25c44",
+  "rewrite_model": null,
+  "relevant_from_grade": 2,
+  "configs": {
+    "E0": {
+      "mode": "bm25",
+      "rerank": false,
+      "bm25_top_k": 40,
+      "dense_top_k": 40,
+      "fusion_top_k": 40,
+      "rerank_candidates": 25,
+      "final_top_k": 8,
+      "rrf_k": 60
+    },
+    "E1": {
+      "mode": "dense",
+      "rerank": false,
+      "bm25_top_k": 40,
+      "dense_top_k": 40,
+      "fusion_top_k": 40,
+      "rerank_candidates": 25,
+      "final_top_k": 8,
+      "rrf_k": 60
+    },
+    "E1r": {
+      "mode": "dense",
+      "rerank": true,
+      "bm25_top_k": 40,
+      "dense_top_k": 40,
+      "fusion_top_k": 40,
+      "rerank_candidates": 25,
+      "final_top_k": 8,
+      "rrf_k": 60
+    },
+    "E2": {
+      "mode": "hybrid",
+      "rerank": false,
+      "bm25_top_k": 40,
+      "dense_top_k": 40,
+      "fusion_top_k": 40,
+      "rerank_candidates": 25,
+      "final_top_k": 8,
+      "rrf_k": 60
+    },
+    "E3": {
+      "mode": "hybrid",
+      "rerank": true,
+      "bm25_top_k": 40,
+      "dense_top_k": 40,
+      "fusion_top_k": 40,
+      "rerank_candidates": 25,
+      "final_top_k": 8,
+      "rrf_k": 60
+    }
+  },
+  "pricing": "no paid service is called; cost is zero"
+}

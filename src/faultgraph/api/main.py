@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from faultgraph import __version__
 from faultgraph.api import errors
 from faultgraph.api.routes import (
+    evaluations,
     health,
     investigations,
     knowledge,
@@ -74,4 +75,5 @@ def create_app(
     app.include_router(sessions.router, prefix="/api/v1")
     app.include_router(scenarios.router, prefix="/api/v1")
     app.include_router(investigations.router, prefix="/api/v1")
+    app.include_router(evaluations.router, prefix="/api/v1")
     return app

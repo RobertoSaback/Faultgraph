@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     index_root: Path = Path("var/indexes")
     sources_file: Path = Path("data/sources.yaml")
     presets_dir: Path = Path("data/scenarios/presets")
+    # Precomputed evaluation results, served read-only.
+    evals_dir: Path = Path("evals/results")
 
     # Local models need the optional `models` extra. Off by default so tests and CI stay light.
     local_models: bool = False
@@ -49,8 +51,9 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = Field(default=180, gt=0)
     llm_context_tokens: int = Field(default=8192, ge=1024)
     llm_max_output_tokens: int = Field(default=700, ge=64)
-    # Raw cross-encoder score from which a passage counts as relevant. Uncalibrated.
-    min_rerank_score: float = 0.0
+    # Raw cross-encoder score from which a passage counts as relevant. Chosen on
+    # retrieval-dev-v1 as the highest value that refuses at most 5% of answerable queries.
+    min_rerank_score: float = -3.0
     max_corrective_retries: int = Field(default=2, ge=0)
     max_tool_calls: int = Field(default=6, ge=0)
 

@@ -16,11 +16,17 @@ def main() -> None:
     index = commands.add_parser("index", help="build the index bundle from the enabled sources")
     index.add_argument("--dense", action="store_true", help="also embed chunks (needs models)")
     evaluate = commands.add_parser("eval-retrieval", help="run the retrieval ablation")
-    evaluate.add_argument("--dataset", type=Path, default=Path("evals/datasets/dev-v0"))
+    evaluate.add_argument("--dataset", type=Path, default=Path("evals/datasets/retrieval-dev-v1"))
     evaluate.add_argument("--out", type=Path, default=None)
     evaluate.add_argument("--rewrite", action="store_true", help="also run E4 (needs an LLM)")
+    pool = commands.add_parser("eval-pool", help="list retrieved sections with no judgment")
+    pool.add_argument("--dataset", type=Path, required=True)
+    pool.add_argument("--results", type=Path, required=True)
+    pool.add_argument("--out", type=Path, required=True)
     agent_eval = commands.add_parser("eval-agent", help="run the investigator on fixed cases")
-    agent_eval.add_argument("--dataset", type=Path, default=Path("evals/datasets/agent-dev-v0"))
+    agent_eval.add_argument(
+        "--dataset", type=Path, default=Path("evals/datasets/investigations-dev-v1")
+    )
     agent_eval.add_argument("--out", type=Path, default=None)
     ask = commands.add_parser("investigate", help="ask the investigator one question")
     ask.add_argument("question")
@@ -57,7 +63,7 @@ def main() -> None:
         if manifest.embedding and manifest.embedding.truncated_chunk_ids:
             print(f"warning: {len(manifest.embedding.truncated_chunk_ids)} chunks are truncated")
     elif args.command == "eval-retrieval":
-        from faultgraph.evaluation.dataset import load_dataset
+        from faultgraph.evaluation.dataset import fingerprint, load_dataset, pooled_count
         from faultgraph.evaluation.retrieval_runner import (
             render_markdown,
             run_retrieval_evaluation,
@@ -82,6 +88,9 @@ def main() -> None:
             f"{reranker.model_id}@{reranker.revision[:12]}",
             rewrites,
             settings.llm_model,
+            gate_threshold=settings.min_rerank_score,
+            dataset_fingerprint=fingerprint(args.dataset),
+            pooled_judgments=pooled_count(args.dataset),
         )
         write_report(report, out)
         print(render_markdown(report))
@@ -120,20 +129,43 @@ def main() -> None:
         )
         with contextlib.suppress(KeyboardInterrupt):
             asyncio.run(worker.run_forever())
-    elif args.command == "eval-agent":
-        from faultgraph.evaluation.agent_runner import render_agent_report, run_agent_evaluation
+    elif args.command == "eval-pool":
+        import json
 
-        agent_report = run_agent_evaluation(settings, args.dataset)
+        from faultgraph.evaluation.dataset import load_dataset
+        from faultgraph.evaluation.pooling import unjudged_pairs
+
+        pairs = unjudged_pairs(
+            load_dataset(args.dataset),
+            load_current_bundle(settings.index_root),
+            args.results / "per_case.jsonl",
+        )
+        args.out.write_text("".join(json.dumps(pair) + "\n" for pair in pairs), "utf-8")
+        print(f"{len(pairs)} unjudged pairs written to {args.out}")
+    elif args.command == "eval-agent":
+        import json
+
+        from faultgraph.evaluation.agent_runner import (
+            render_agent_report,
+            run_agent_evaluation,
+            write_agent_report,
+        )
+        from faultgraph.evaluation.dataset import fingerprint
+
+        answers: list[dict[str, object]] = []
+        agent_report = run_agent_evaluation(
+            settings,
+            args.dataset,
+            fingerprint=fingerprint(args.dataset, ("cases.jsonl",)),
+            answers=answers,
+        )
         out = args.out or Path("evals/results") / args.dataset.name
-        out.mkdir(parents=True, exist_ok=True)
-        (out / "summary.json").write_text(
-            agent_report.model_dump_json(indent=2, exclude={"cases"}) + "\n", "utf-8"
+        write_agent_report(agent_report, out)
+        (out / "answers.jsonl").write_text(
+            "".join(json.dumps(answer) + "\n" for answer in answers), "utf-8"
         )
-        (out / "per_case.jsonl").write_text(
-            "".join(case.model_dump_json() + "\n" for case in agent_report.cases), "utf-8"
-        )
-        (out / "report.md").write_text(render_agent_report(agent_report), "utf-8")
         print(render_agent_report(agent_report))
+        print(f"written to {out}")
     else:
         uvicorn.run(
             "faultgraph.api.main:create_app",

@@ -7,6 +7,7 @@ from faultgraph.application.scenario_runs import ScenarioService
 from faultgraph.domain.errors import BundleError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import load_current_bundle
+from faultgraph.scenarios.config import ScenarioConfig
 from faultgraph.scenarios.presets import load_presets
 from faultgraph.storage import db
 from faultgraph.wiring import build_investigator, build_searcher, load_embedder, load_reranker
@@ -41,12 +42,16 @@ class LocalInvestigations:
         self._service = ScenarioService(settings, load_presets(settings.presets_dir))
 
     def ask(
-        self, question: str, preset_id: str | None = None, at_seconds: int = 180
+        self,
+        question: str,
+        preset_id: str | None = None,
+        at_seconds: int = 180,
+        config: ScenarioConfig | None = None,
     ) -> FinalAnswer:
         context, as_of = None, datetime.now(UTC)
-        if preset_id is not None:
+        if preset_id is not None or config is not None:
             _, session = self._service.create_session()
-            run = self._service.create_run(session, preset_id, None)
+            run = self._service.create_run(session, preset_id, config)
             run = self._service.control(session, run.scenario_run_id, "pause", run.revision)
             if at_seconds > 0:
                 self._service.control(

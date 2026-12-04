@@ -40,4 +40,7 @@ def test_the_runner_scores_every_config_and_writes_a_report(
     assert summary_file["index_version"] == bundle.manifest.index_version
     assert "cases" not in summary_file
     assert len((tmp_path / "out" / "per_case.jsonl").read_text("utf-8").splitlines()) == 5
+    assert (
+        json.loads((tmp_path / "out" / "manifest.json").read_text("utf-8"))["kind"] == "retrieval"
+    )
     assert "| E3 |" in (tmp_path / "out" / "report.md").read_text("utf-8")

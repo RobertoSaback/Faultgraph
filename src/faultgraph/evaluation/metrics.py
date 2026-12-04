@@ -1,4 +1,5 @@
 import math
+import random
 from collections.abc import Mapping, Sequence
 
 
@@ -43,3 +44,18 @@ def percentile(values: Sequence[float], q: float) -> float:
         raise ValueError("no values")
     ordered = sorted(values)
     return ordered[max(0, math.ceil(q / 100 * len(ordered)) - 1)]
+
+
+def bootstrap_interval(
+    values: Sequence[float], resamples: int = 2000, seed: int = 0
+) -> tuple[float, float]:
+    """A 95% percentile interval for the mean, by resampling the cases with replacement.
+
+    With a few dozen cases the interval is wide. That width is the point of reporting it.
+    """
+    if not values:
+        raise ValueError("no values")
+    rng = random.Random(seed)
+    n = len(values)
+    means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(resamples))
+    return means[int(0.025 * resamples)], means[int(0.975 * resamples) - 1]

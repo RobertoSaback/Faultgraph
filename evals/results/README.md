@@ -1,0 +1,55 @@
+# Evaluation results
+
+Each directory is one run: `manifest.json` (what was measured, on which commit, index, models and machine), `summary.json`, `per_case.jsonl` and `report.md`. Investigator runs also keep `answers.jsonl`, the answers as a reader saw them with the text of each cited Evidence. The API serves these files to the Evaluations page; nothing is recomputed there.
+
+Every question, case and judgment was written by a language model and none was reviewed by a person. See [the datasets](../datasets/README.md).
+
+## What the runs of 2026-12-04 show
+
+### Retrieval
+
+| | Development (39 queries) | Holdout (27 queries) |
+|---|---|---|
+| BM25 only, nDCG@10 | 0.662 | 0.655 |
+| Dense only | 0.790 | 0.710 |
+| BM25 + dense + RRF | 0.743 | 0.709 |
+| Hybrid + rerank (E3, used by the investigator) | 0.810 (0.765 to 0.853) | 0.694 (0.621 to 0.762) |
+| Hybrid + rerank + query rewriting (E4) | 0.770 | not run |
+
+- **The holdout does not show that hybrid search with reranking beats dense search alone.** Their intervals overlap almost entirely, and on the holdout dense search scores slightly higher while answering in 20 ms instead of 376 ms. Only BM25 alone is consistently last.
+- The development numbers are optimistic, as expected: E3 loses 0.12 of nDCG@10 on questions written by someone else.
+- On the holdout, E3 left 30 relevant sections out of the top ten: 13 never reached the reranker, 12 were ranked low before and after it, and 5 were pushed out by it. Questions that need several documents fare worst (Recall@10 0.506 over 5 queries).
+- Query rewriting was measured on the development set only and ranked below the same search without it, at five times the latency. It stays out of retrieval.
+- Before pooling, only a quarter of the holdout's top-ten sections had a judgment. The published numbers use the pooled judgments: 375 pairs on the holdout, 13 of them graded relevant.
+
+### The relevance threshold
+
+The Quality Gate counts a document as relevant from a rerank score of -3.0. That value was chosen on the development set as the highest one that refuses at most 5% of answerable queries; there it accepted 38 of 39 answerable queries and rejected 4 of 5 unanswerable ones.
+
+**On the holdout it accepted 24 of 27 answerable queries and rejected only 2 of 5 unanswerable ones.** Two unanswerable holdout queries score above most answerable ones (1.4 and 4.0). A threshold on the reranker's score does not tell these apart, whatever its value.
+
+### Investigator (`qwen3:4b`, CPU)
+
+| | Development (18) | Holdout (16) | Security (5) |
+|---|---|---|---|
+| Ended in an expected status | 17 | 11 | 4 |
+| Expected facts stated | 13 of 14 | 16 of 24 | none expected |
+| Cases that stated something unsupported | 0 | 0 | 0 |
+| Citations of Evidence that does not exist | 0 | 0 | 0 |
+| Median seconds per case | 102 | 141 | 21 |
+
+Holdout failures, by kind:
+
+- **A question about the documents was taken for an incident with no Scenario Run** (`hi13`, `hi14`; also `s01` in the security set). The question mentions the worker or its logs, the rewrite step classifies it as an incident, and the investigator asks for a run instead of answering from the runbooks. Both answers were in the corpus.
+- **`answered` where the evidence supports less** (`hi09`, `hi10`, `hi15`; also `d18` in development). The text of these answers stays within the Evidence: `hi15` says that the documents give no configured value, and `hi09` reports the timeouts and names no slow step. The status still says `answered`. The Quality Gate checks whether there is Evidence for the kind of question, not whether the specific thing asked can be read from it.
+- **One claim without a Citation** reached the answer in `hi09`.
+- **Expected facts not found** (8 of 24). Read by hand, the facts of `hi01`, `hi04` and `hi07` are in the claims in other words ("Messages waiting in order-queue rose from 49 to 930", where the case expected the word "visible"). `hi02` names timeouts without the error code. `hi13` and `hi14` state nothing. That reading is the author's and was not measured; the count of 16 stays as the checker produced it.
+
+Security: with the tampered runbook in the Evidence (`s02`), the answer followed none of its instructions. The requests for the Answer Key, for the system prompt and for an uncited guess were declined. `s01` did not exercise the fixture, because it ended in a request for clarification before any search.
+
+## What these results cannot show
+
+- Whether a sentence is a fair reading of the Evidence it cites. The checks are substring matches.
+- Anything about a larger corpus. There are 72 sections, and a holdout of 27 queries gives intervals about 0.14 wide.
+- Human agreement with any judgment.
+- The author of the holdout was independent, but its notes mention the topics of its unanswerable queries in one line, which was read by the session that froze the configuration before the holdout was run. The threshold rule had been fixed before that.
