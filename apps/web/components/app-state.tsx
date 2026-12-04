@@ -41,7 +41,9 @@ type Sandbox = {
   notice: string | null;
   selected: string | null;
   select: (resourceId: string | null) => void;
-  start: (body: { preset_id: string } | { config: Record<string, unknown> }) => Promise<boolean>;
+  start: (
+    body: { preset_id: string } | { config: Record<string, unknown> } | { replay_id: string },
+  ) => Promise<boolean>;
   control: (control: Control) => Promise<void>;
   dismiss: () => void;
 };

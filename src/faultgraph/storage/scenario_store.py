@@ -26,6 +26,9 @@ class ScenarioRunRow(StrictModel):
     clock: ClockState
     revision: int
     created_at_wall_ms: int
+    data_mode: str = "simulated"
+    replay_id: str | None = None
+    metric_period_s: int = METRIC_PERIOD_S
 
 
 def _iso(wall_ms: int) -> str:
@@ -77,11 +80,12 @@ def insert_run(
             "INSERT INTO scenario_runs (id, session_id, data_mode, status, preset_id,"
             " preset_version, seed, engine_version, public_config_json, unavailable_json,"
             " horizon_ms, virtual_elapsed_ms, speed, resumed_at_wall_ms, revision,"
-            " created_at, created_at_wall_ms)"
-            " VALUES (?, ?, 'simulated', 'running', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " created_at, created_at_wall_ms, replay_id, metric_period_s)"
+            " VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 run.scenario_run_id,
                 run.session_id,
+                run.data_mode,
                 run.preset_id,
                 run.preset_version,
                 seed,
@@ -95,6 +99,8 @@ def insert_run(
                 run.revision,
                 _iso(run.created_at_wall_ms),
                 run.created_at_wall_ms,
+                run.replay_id,
+                run.metric_period_s,
             ),
         )
         conn.execute(
@@ -132,7 +138,7 @@ def insert_run(
                     point.metric,
                     point.virtual_offset_ms,
                     point.statistic,
-                    METRIC_PERIOD_S,
+                    run.metric_period_s,
                     point.unit,
                     point.value,
                     point.sample_count,
@@ -168,6 +174,9 @@ def get_run(conn: sqlite3.Connection, session_id: str, run_id: str) -> ScenarioR
         ),
         revision=row["revision"],
         created_at_wall_ms=row["created_at_wall_ms"],
+        data_mode=row["data_mode"],
+        replay_id=row["replay_id"],
+        metric_period_s=row["metric_period_s"],
     )
 
 

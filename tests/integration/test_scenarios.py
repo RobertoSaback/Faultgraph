@@ -13,7 +13,7 @@ from faultgraph.application.scenario_runs import ScenarioService
 from faultgraph.domain.enums import DataMode, ToolStatus
 from faultgraph.domain.models import TimeRange
 from faultgraph.domain.settings import Settings
-from faultgraph.providers.simulated_telemetry import SimulatedTelemetryProvider
+from faultgraph.providers.stored_telemetry import StoredTelemetryProvider
 from faultgraph.providers.telemetry import ObservationContext
 from faultgraph.scenarios.presets import load_presets
 from faultgraph.scenarios.topology import RESOURCE_IDS
@@ -343,7 +343,7 @@ async def test_the_provider_serves_evidence_up_to_the_frozen_clock(
     service = ScenarioService(settings, load_presets(settings.presets_dir), clock)
     _, session = service.create_session()
     run = service.create_run(session, "lambda-timeout", None)
-    provider = SimulatedTelemetryProvider(settings.db_path)
+    provider = StoredTelemetryProvider(settings.db_path)
     window = _whole_run(clock)
     early = _context(session.session_id, run.scenario_run_id, 25_000)
 
@@ -382,7 +382,7 @@ async def test_the_provider_denies_other_sessions_and_unlisted_resources(
     _, owner = service.create_session()
     _, other = service.create_session()
     run = service.create_run(owner, "healthy", None)
-    provider = SimulatedTelemetryProvider(settings.db_path)
+    provider = StoredTelemetryProvider(settings.db_path)
     window = _whole_run(clock)
 
     stranger = _context(other.session_id, run.scenario_run_id, 300_000)
@@ -409,7 +409,7 @@ async def test_an_unavailable_source_is_an_error_not_an_empty_result(
     service = ScenarioService(settings, load_presets(settings.presets_dir), clock)
     _, session = service.create_session()
     run = service.create_run(session, "insufficient-evidence", None)
-    provider = SimulatedTelemetryProvider(settings.db_path)
+    provider = StoredTelemetryProvider(settings.db_path)
     context = _context(session.session_id, run.scenario_run_id, 300_000)
     window = _whole_run(clock)
 

@@ -6,7 +6,6 @@ import type { Series } from "@/lib/api";
 import { clock, reading } from "@/lib/format";
 import { isWithheld, lookup } from "@/lib/health";
 
-const PERIOD = 10_000;
 const WIDTH = 1000;
 const HEIGHT = 52;
 
@@ -84,6 +83,8 @@ export function Strips() {
 
   if (!run) return null;
   const find = lookup(series);
+  // A simulation samples every 10 s; a replay of real telemetry every minute.
+  const PERIOD = run.metric_period_s * 1000;
   const horizon = run.horizon_ms;
   const now = run.virtual_now_ms;
   const latest = Math.floor(now / PERIOD) * PERIOD;

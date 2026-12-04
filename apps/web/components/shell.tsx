@@ -65,7 +65,8 @@ export function Shell({ children }: { children: ReactNode }) {
         </ul>
         <div className="mt-auto hidden space-y-3 px-2 text-[12.5px] text-dim md:block">
           <p>
-            Everything here is simulated. Nothing reads or changes a real cloud account.
+            Everything here is simulated or replayed from a recording. Nothing reads or changes a
+            real cloud account.
           </p>
           {session && (
             <p className="numeric">

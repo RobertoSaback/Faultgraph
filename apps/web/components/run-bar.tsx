@@ -17,8 +17,11 @@ export function RunBar() {
   const { open, setOpen, entries } = useChat();
   const speeds = catalogue?.allowed_speeds ?? [1, 5, 10, 30];
   const title = run
-    ? (catalogue?.presets.find((preset) => preset.preset_id === run.preset_id)?.title ??
-      "Custom scenario")
+    ? run.replay_id
+      ? (catalogue?.replays?.find((replay) => replay.replay_id === run.replay_id)?.title ??
+        "Replay")
+      : (catalogue?.presets.find((preset) => preset.preset_id === run.preset_id)?.title ??
+        "Custom scenario")
     : null;
   const live = run && (run.status === "running" || run.status === "paused");
   const marks = run
@@ -33,7 +36,9 @@ export function RunBar() {
     <header className="border-b border-rule bg-panel">
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-2.5 md:px-6">
         <div className="min-w-0">
-          <p className="text-[12.5px] text-dim">Simulated data</p>
+          <p className="text-[12.5px] text-dim">
+            {run?.data_mode === "replay" ? "Replay of recorded data" : "Simulated data"}
+          </p>
           <p className="truncate font-medium">
             {run ? title : phase === "loading" ? "Connecting…" : "No scenario running"}
           </p>

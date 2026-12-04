@@ -595,6 +595,14 @@
             },
             "title": "Presets",
             "type": "array"
+          },
+          "replays": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ReplayManifest"
+            },
+            "title": "Replays",
+            "type": "array"
           }
         },
         "required": [
@@ -920,6 +928,18 @@
               }
             ],
             "title": "Preset Id"
+          },
+          "replay_id": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replay Id"
           }
         },
         "title": "CreateRunBody",
@@ -1940,6 +1960,127 @@
         "title": "RemovedClaim",
         "type": "object"
       },
+      "ReplayManifest": {
+        "additionalProperties": false,
+        "description": "Public description and provenance of a Replay.",
+        "properties": {
+          "captured_from": {
+            "title": "Captured From",
+            "type": "string"
+          },
+          "captured_to": {
+            "title": "Captured To",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "duration_s": {
+            "maximum": 7200.0,
+            "minimum": 10.0,
+            "title": "Duration S",
+            "type": "integer"
+          },
+          "event_count": {
+            "minimum": 0.0,
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "exported_at": {
+            "title": "Exported At",
+            "type": "string"
+          },
+          "metric_period_s": {
+            "maximum": 300.0,
+            "minimum": 10.0,
+            "title": "Metric Period S",
+            "type": "integer"
+          },
+          "metric_point_count": {
+            "minimum": 0.0,
+            "title": "Metric Point Count",
+            "type": "integer"
+          },
+          "origin": {
+            "enum": [
+              "aws",
+              "simulation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "procedure": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Procedure",
+            "type": "array"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "replay_id": {
+            "pattern": "^[a-z0-9][a-z0-9-]{1,40}$",
+            "title": "Replay Id",
+            "type": "string"
+          },
+          "sanitisation": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sanitisation",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "sha256": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Sha256",
+            "type": "object"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unavailable": {
+            "additionalProperties": true,
+            "title": "Unavailable",
+            "type": "object"
+          }
+        },
+        "required": [
+          "replay_id",
+          "title",
+          "description",
+          "origin",
+          "captured_from",
+          "captured_to",
+          "exported_at",
+          "duration_s",
+          "metric_period_s",
+          "event_count",
+          "metric_point_count"
+        ],
+        "title": "ReplayManifest",
+        "type": "object"
+      },
       "Resource": {
         "additionalProperties": false,
         "properties": {
@@ -2329,13 +2470,21 @@
             "title": "Config"
           },
           "data_mode": {
-            "const": "simulated",
             "default": "simulated",
+            "enum": [
+              "simulated",
+              "replay"
+            ],
             "title": "Data Mode",
             "type": "string"
           },
           "horizon_ms": {
             "title": "Horizon Ms",
+            "type": "integer"
+          },
+          "metric_period_s": {
+            "default": 10,
+            "title": "Metric Period S",
             "type": "integer"
           },
           "preset_id": {
@@ -2348,6 +2497,17 @@
               }
             ],
             "title": "Preset Id"
+          },
+          "replay_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replay Id"
           },
           "revision": {
             "title": "Revision",

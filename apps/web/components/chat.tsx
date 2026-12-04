@@ -134,8 +134,12 @@ export function ChatPanel() {
 
 function EntryView({ entry, current }: { entry: Entry; current: boolean }) {
   const { cancel, show } = useChat();
+  const { run } = useSandbox();
   const { view, stages } = entry;
   const answer = view.answer;
+  const replayed = answer
+    ? answer.data_mode === "replay"
+    : run?.scenario_run_id === view.scenario_run_id && run?.data_mode === "replay";
   const numbered = citationNumbers(answer);
 
   return (
@@ -144,7 +148,7 @@ function EntryView({ entry, current }: { entry: Entry; current: boolean }) {
       <p className="text-[12.5px] text-dim">
         {view.visible_until_ms === null || view.visible_until_ms === undefined
           ? "Documents only"
-          : `Simulated data, observed up to ${clock(view.visible_until_ms)}`}
+          : `${replayed ? "Replayed data" : "Simulated data"}, observed up to ${clock(view.visible_until_ms)}`}
         {!current && view.scenario_run_id ? " of an earlier scenario run" : ""}
       </p>
 

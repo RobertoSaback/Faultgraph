@@ -1,4 +1,8 @@
-"""Read-only telemetry over the stored Observations of a simulated Scenario Run."""
+"""Read-only telemetry over the stored Observations of a Scenario Run.
+
+The run may be a simulation or the reproduction of a Replay; both are stored the same
+way, and every Evidence says which of the two it came from.
+"""
 
 import hashlib
 import json
@@ -11,7 +15,7 @@ from pydantic import JsonValue
 from faultgraph.domain.enums import EvidenceKind, EvidenceOrigin, ToolStatus
 from faultgraph.domain.models import Evidence, TimeRange, ToolResult
 from faultgraph.providers.telemetry import ObservationContext
-from faultgraph.scenarios.engine import METRIC_PERIOD_S, ObservableEvent
+from faultgraph.scenarios.engine import ObservableEvent
 from faultgraph.scenarios.topology import RESOURCES
 from faultgraph.storage import db, scenario_store
 from faultgraph.storage.scenario_store import ScenarioRunRow
@@ -25,7 +29,7 @@ def _clock(offset_ms: int) -> str:
     return f"T+{seconds // 60:02d}:{seconds % 60:02d}"
 
 
-class SimulatedTelemetryProvider:
+class StoredTelemetryProvider:
     """Implements `TelemetryProvider`. It never returns anything past the frozen clock."""
 
     def __init__(self, db_path: Path) -> None:
@@ -94,14 +98,14 @@ class SimulatedTelemetryProvider:
                             EvidenceKind.METRIC,
                             f"metric:{resource_id}:{metric}:{statistic}:{start_ms}-{end_ms}",
                             f"{resource_id} {metric} ({statistic}, {series[0].unit}, "
-                            f"{METRIC_PERIOD_S}s periods, value at period end): {values}",
+                            f"{run.metric_period_s}s periods, value at period end): {values}",
                             resource_id,
                             series[-1].virtual_offset_ms,
                             {
                                 "metric": metric,
                                 "statistic": statistic,
                                 "unit": series[0].unit,
-                                "period_s": METRIC_PERIOD_S,
+                                "period_s": run.metric_period_s,
                                 "points": [[p.virtual_offset_ms, p.value] for p in series],
                             },
                         )
@@ -160,7 +164,7 @@ class SimulatedTelemetryProvider:
         if run is None or queue_id not in context.allowed_resource_ids:
             return self._denied("get_queue_status", started)
         end_ms = self._visible_until(context, run)
-        sample_ms = end_ms - end_ms % (METRIC_PERIOD_S * 1000)
+        sample_ms = end_ms - end_ms % (run.metric_period_s * 1000)
         parts: list[str] = []
         values: dict[str, JsonValue] = {"offset_ms": sample_ms}
         conn = db.connect(self._db_path)
@@ -285,8 +289,8 @@ class SimulatedTelemetryProvider:
         return Evidence(
             evidence_id=f"ev_{digest}",
             kind=kind,
-            origin=EvidenceOrigin.SIMULATED,
-            source=f"simulation.{resource_id}",
+            origin=EvidenceOrigin(run.data_mode),
+            source=("replay" if run.replay_id else "simulation") + f".{resource_id}",
             source_ref=source_ref,
             text=text,
             resource_id=resource_id,

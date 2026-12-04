@@ -320,7 +320,7 @@ class Worker:
                 session_id=investigation.session_id,
                 scenario_run_id=investigation.scenario_run_id,
                 snapshot_id=f"snap_{investigation.scenario_run_id[4:12]}_{visible}",
-                data_mode=DataMode.SIMULATED,
+                data_mode=DataMode(run.data_mode),
                 visible_until_ms=visible,
                 allowed_resource_ids=RESOURCE_IDS,
             )
