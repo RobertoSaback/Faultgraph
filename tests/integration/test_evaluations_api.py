@@ -63,7 +63,7 @@ def test_results_are_listed_and_served(
     with TestClient(create_app(settings)) as client:
         listing = client.get("/api/v1/evaluations").json()
         assert [run["name"] for run in listing["runs"]] == ["retrieval-holdout-vx"]
-        assert listing["runs"][0]["holdout"] is True
+        assert listing["runs"][0]["role"] == "holdout"
         detail = client.get("/api/v1/evaluations/retrieval-holdout-vx").json()
         assert detail["kind"] == "retrieval"
         assert detail["retrieval"]["gate"]["unanswerable_total"] == 1

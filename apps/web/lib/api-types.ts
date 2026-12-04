@@ -1269,8 +1269,6 @@ export interface components {
         };
         /** RunDetail */
         RunDetail: {
-            /** Holdout */
-            holdout: boolean;
             investigations?: components["schemas"]["AgentReport"] | null;
             /**
              * Kind
@@ -1280,6 +1278,11 @@ export interface components {
             /** Name */
             name: string;
             retrieval?: components["schemas"]["EvaluationReport"] | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "holdout" | "development" | "security";
         };
         /** RunSummary */
         RunSummary: {
@@ -1287,8 +1290,6 @@ export interface components {
             commit: string | null;
             /** Created At */
             created_at: string;
-            /** Holdout */
-            holdout: boolean;
             /**
              * Kind
              * @enum {string}
@@ -1296,6 +1297,11 @@ export interface components {
             kind: "retrieval" | "investigations";
             /** Name */
             name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "holdout" | "development" | "security";
         };
         /** RunsResponse */
         RunsResponse: {

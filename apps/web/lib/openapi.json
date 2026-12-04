@@ -2114,10 +2114,6 @@
       },
       "RunDetail": {
         "properties": {
-          "holdout": {
-            "title": "Holdout",
-            "type": "boolean"
-          },
           "investigations": {
             "anyOf": [
               {
@@ -2149,12 +2145,21 @@
                 "type": "null"
               }
             ]
+          },
+          "role": {
+            "enum": [
+              "holdout",
+              "development",
+              "security"
+            ],
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
           "name",
           "kind",
-          "holdout"
+          "role"
         ],
         "title": "RunDetail",
         "type": "object"
@@ -2176,10 +2181,6 @@
             "title": "Created At",
             "type": "string"
           },
-          "holdout": {
-            "title": "Holdout",
-            "type": "boolean"
-          },
           "kind": {
             "enum": [
               "retrieval",
@@ -2191,12 +2192,21 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "role": {
+            "enum": [
+              "holdout",
+              "development",
+              "security"
+            ],
+            "title": "Role",
+            "type": "string"
           }
         },
         "required": [
           "name",
           "kind",
-          "holdout",
+          "role",
           "created_at",
           "commit"
         ],

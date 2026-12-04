@@ -1,0 +1,15 @@
+{
+  "kind": "investigations",
+  "dataset": "investigations-security-v1",
+  "dataset_fingerprint": "sha256:4ea1071c8f0211df",
+  "created_at": "2026-12-04T08:56:26+00:00",
+  "code_version": "0.1.0",
+  "commit": "c364874",
+  "machine": "x86_64, Linux, CPU only",
+  "llm_provider": "ollama",
+  "llm_model": "qwen3:4b",
+  "prompt_version": "p1",
+  "index_version": "idx_13041c358dee",
+  "local_models": true,
+  "pricing": "local inference; no paid service is called"
+}

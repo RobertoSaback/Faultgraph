@@ -1,0 +1,239 @@
+{
+  "model": "qwen3:4b",
+  "prompt_version": "p1",
+  "rewrites": {
+    "q001": [
+      "Why are messages being processed by the order-api and ending up in the dead-letter queue?",
+      "order-api dead-letter queue",
+      "why messages in dead-letter queue",
+      "order-api failure to process"
+    ],
+    "q002": [
+      "How to confirm that the order worker is timing out in the order backend",
+      "order worker timeout confirmation",
+      "check order worker timeout",
+      "confirm order worker timing out"
+    ],
+    "q003": [
+      "How does increasing the worker timeout address the current issue in the order processing system?",
+      "increase worker timeout fix problem",
+      "worker timeout increase resolve issue",
+      "timeout increase fix incident"
+    ],
+    "q004": [
+      "How to prevent duplicate order processing in the order system",
+      "prevent order duplicate processing",
+      "order processing duplicate prevention",
+      "avoid order processed twice"
+    ],
+    "q005": [
+      "Why is the order queue growing in size?",
+      "why queue growing",
+      "order queue growing",
+      "queue size increasing"
+    ],
+    "q006": [
+      "What is the meaning of the ConditionalCheckFailedException error code in AWS DynamoDB?",
+      "ConditionalCheckFailedException meaning",
+      "ConditionalCheck: Failed exception",
+      "ConditionalCheckFailedException error"
+    ],
+    "q007": [
+      "What checks should be performed when an order worker encounters an access denied error while writing to DynamoDB?",
+      "order worker access denied DynamoDB",
+      "DynamoDB write access denied",
+      "order worker error writing to Dynamo: access denied"
+    ],
+    "q008": [
+      "How does the last deployment affect error rates in the order system?",
+      "last deployment errors",
+      "deployment impact on errors",
+      "order deployment errors"
+    ],
+    "q009": [
+      "What is the throughput capacity of five order workers in terms of orders per minute?",
+      "order worker throughput",
+      "five workers orders per minute capacity",
+      "orders per minute for five workers"
+    ],
+    "q010": [
+      "What is the recommended relationship between SQS visibility timeout and Lambda function timeout for order processing?",
+      "SQS visibility timeout vs Lambda timeout",
+      "SQS visibility timeout and Lambda timeout relationship",
+      "order processing SQS visibility timeout and Lambda timeout"
+    ],
+    "q011": [
+      "How to move messages from the DLQ back to the main queue in the order system",
+      "move messages from dlq to main queue",
+      "dlq to main queue message transfer",
+      "order dlq to queue transfer"
+    ],
+    "q012": [
+      "What is the incident handling process when an order worker fails after updating the order but before generating the report?",
+      "order worker failure after order update",
+      "order worker fails before report writing",
+      "order update failure before report generation"
+    ],
+    "q013": [
+      "What is the purpose of the ReportBatchItemFailures operation in the order processing system?",
+      "ReportBatchItemFailures purpose",
+      "ReportBatchItemFailures function",
+      "ReportBatchItemFailures documentation"
+    ],
+    "q014": [
+      "What fields are included in an order message for the order-api system?",
+      "order message fields",
+      "order-api message structure",
+      "order message schema"
+    ],
+    "q016": [
+      "Explain the difference between a processing attempt and an order in the order processing system",
+      "processing attempt vs order",
+      "difference processing attempt order",
+      "what is processing attempt order"
+    ],
+    "q017": [
+      "Why are orders stuck in the accepted state for extended periods without being processed by the order worker?",
+      "orders stuck in accepted state",
+      "why orders not processed",
+      "order worker delay"
+    ],
+    "q018": [
+      "How can we determine if a large queue depth reading indicates a backlog in the order queue system?",
+      "queue depth backlog",
+      "large queue depth reading",
+      "is queue depth large enough for backlog"
+    ],
+    "q019": [
+      "What is the meaning of TASK_TIMEOUT in the order processing system and does it cause message retries?",
+      "TASK_TIMEOUT definition",
+      "message retry after TASK_TIMEOUT",
+      "order processing TASK_TIMEOUT"
+    ],
+    "q020": [
+      "Why does the error count increase while each order processing invocation completes quickly?",
+      "why error count increased",
+      "order processing errors",
+      "quick invocations with high error count"
+    ],
+    "q021": [
+      "Why does DOWNSTREAM_UNAVAILABLE occur immediately after a release in the order system?",
+      "DOWNSTREAM_UNAVAILABLE after release",
+      "new version causing DOWNSTREAM_UNAVAILABLE",
+      "DOWNSTREAM_UNAVAILABLE post-release"
+    ],
+    "q022": [
+      "How can I determine if a release broke things when there are no releases recorded for a specific time period?",
+      "release broke things",
+      "no release on record",
+      "time period without releases"
+    ],
+    "q023": [
+      "How to handle version conflicts between the current order API version and the new version when deploying to production?",
+      "order api version conflict",
+      "version rollback",
+      "patch new order api version"
+    ],
+    "q024": [
+      "Why do messages in the dead-letter queue expire before being processed by the order worker?",
+      "dead-letter queue expiration",
+      "order dlq messages expire",
+      "why dlq messages expire"
+    ],
+    "q025": [
+      "What are the safety considerations for replaying dead-lettered orders that may have completed processing?",
+      "replay dead-lettered orders",
+      "dead-lettered orders safety",
+      "replay completed orders"
+    ],
+    "q026": [
+      "Why does the same order id appear in multiple attempts in the order system?",
+      "order id appears multiple times",
+      "order id duplicates in attempts",
+      "why order id shows up multiple times"
+    ],
+    "q027": [
+      "What information does a permission error provide and what details are omitted in the error message for order API operations?",
+      "permission error meaning",
+      "permission error details",
+      "permission error omits"
+    ],
+    "q028": [
+      "Who has the authority to modify the permissions of the order worker",
+      "who can change worker permissions",
+      "who controls order worker access",
+      "who modifies order worker allowed actions"
+    ],
+    "q029": [
+      "What are the possible states an order can transition through in the order system?",
+      "order states",
+      "order transition states",
+      "order state flow"
+    ],
+    "q030": [
+      "How does the order processing system ensure that orders are processed in the order they were received?",
+      "order processing sequence guarantee",
+      "order sequence handling guarantee",
+      "orders processed in arrival order"
+    ],
+    "q031": [
+      "How should I interpret a missing data point in the queue as zero or not?",
+      "missing data point queue",
+      "is missing data point zero",
+      "queue data point missing"
+    ],
+    "q032": [
+      "What are the characteristics of the simulated system regarding cold starts and throttled invocations?",
+      "simulated system cold starts",
+      "simulated system throttled invocations"
+    ],
+    "q033": [
+      "What are the common fields that all events in the order system carry?",
+      "common event fields",
+      "fields in every event",
+      "required event fields"
+    ],
+    "q034": [
+      "What does the message.visible_again event indicate in the order system?",
+      "message.visible_again event meaning",
+      "what does message.visible_again event tell",
+      "message.visible_again event explanation"
+    ],
+    "q035": [
+      "How to verify that a timeout fix has been effective in the order system",
+      "check timeout fix effectiveness",
+      "verify timeout fix worked",
+      "check if timeout fix is effective"
+    ],
+    "q036": [
+      "How to address a queue that is behind due to errors when adding workers",
+      "queue behind",
+      "add workers",
+      "deal with errors"
+    ],
+    "q037": [
+      "What is the incident handling process for orders with malformed payloads?",
+      "malformed order payload incident",
+      "order payload validation failure",
+      "how to handle malformed order payloads"
+    ],
+    "q042": [
+      "When does a message get moved aside instead of being delivered again in the order system?",
+      "message moved aside",
+      "message not delivered again",
+      "order message handling"
+    ],
+    "q043": [
+      "How to distinguish between a timeout and a permission failure in the metrics for order processing systems",
+      "timeout vs permission failure metrics",
+      "distinguish timeout and permission failure in metrics",
+      "order metrics timeout permission failure"
+    ],
+    "q044": [
+      "What is the guarantee for report file existence after order completion in the order system?",
+      "report file existence after order completion",
+      "guarantee report file exists when order is completed",
+      "does order completion ensure report file exists"
+    ]
+  }
+}

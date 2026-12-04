@@ -107,8 +107,20 @@ One execution of the offline benchmark under a fixed configuration.
 _Avoid_: run, experiment, eval
 
 **Relevance Judgments**:
-The graded scores, from 0 to 3, stating which chunks are relevant to each benchmark query.
+The graded scores, from 0 to 3, stating which Sections are relevant to each benchmark query.
 _Avoid_: ground truth, gold labels, answer key
+
+**Pooled Judgment**:
+A Relevance Judgment added after an Evaluation Run, for a Section that some configuration retrieved and the author of the set had not judged.
+_Avoid_: extra label, post-hoc label
+
+**Development Set**:
+The queries or cases on which configurations and thresholds are chosen.
+_Avoid_: training set, test set
+
+**Holdout Set**:
+The queries or cases written independently of the system and measured only after its configuration is frozen.
+_Avoid_: test set, validation set
 
 ### Provenance
 

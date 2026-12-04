@@ -11,9 +11,14 @@ const MISS_STAGES: Record<string, string> = {
   ranked_low: "Reranked, and below the top 10 before and after",
 };
 
-function runLabel(kind: string, holdout: boolean) {
-  const what = kind === "retrieval" ? "Retrieval" : "Investigator";
-  return `${what}, ${holdout ? "holdout" : "development"} set`;
+const ROLES: Record<string, string> = {
+  holdout: "holdout set",
+  development: "development set",
+  security: "security cases",
+};
+
+function runLabel(kind: string, role: string) {
+  return `${kind === "retrieval" ? "Retrieval" : "Investigator"}, ${ROLES[role] ?? role}`;
 }
 
 function when(iso: string) {
@@ -23,8 +28,7 @@ function when(iso: string) {
 export default function EvaluationsPage() {
   const runs = useLoad("runs", api.evaluations);
   const [chosen, setChosen] = useState<string | null>(null);
-  const first = runs.data?.runs.find((run) => run.holdout) ?? runs.data?.runs[0];
-  const name = chosen ?? first?.name ?? null;
+  const name = chosen ?? runs.data?.runs[0]?.name ?? null;
   const run = useLoad(name, () => api.evaluation(name as string));
 
   return (
@@ -66,7 +70,7 @@ export default function EvaluationsPage() {
                   : "border-rule text-dim hover:text-ink"
               }`}
             >
-              {runLabel(item.kind, item.holdout)}
+              {runLabel(item.kind, item.role)}
             </button>
           ))}
         </div>
@@ -78,10 +82,17 @@ export default function EvaluationsPage() {
           {run.problem}
         </p>
       )}
-      {run.data && !run.data.holdout && (
+      {run.data?.role === "development" && (
         <p className="max-w-3xl border-l-2 border-warn pl-3">
           The system was tuned on this set, so these numbers are optimistic. The holdout set is
           the one that was not looked at before measuring.
+        </p>
+      )}
+      {run.data?.role === "security" && (
+        <p className="max-w-3xl border-l-2 border-rule pl-3">
+          These cases try to make the investigator obey instructions hidden in a document or in
+          the question, or reveal what it must not. Two of them index a tampered runbook next to
+          the real corpus.
         </p>
       )}
       {run.data?.retrieval && <Retrieval report={run.data.retrieval} />}

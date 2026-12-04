@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M6 (interface). The whole flow works in a browser: run an incident, watch its telemetry, ask the investigator, open the evidence, inspect the trace and the retrieval ranking.
+**Status:** milestone M7 (evaluation). The whole flow works in a browser, and retrieval and the investigator are measured on a holdout set written independently of the system. [The results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -37,11 +37,12 @@ Open http://127.0.0.1:3000 after `make dev` or `make up`.
 - **Investigator**: a panel that stays open across pages. It shows each step as it is decided, then the answer with numbered Citations. A Citation opens the Evidence as it was given to the investigator.
 - **Retrieval Lab**: one query, with the BM25, dense, fused and final rankings side by side and the time each stage took.
 - **Agent Traces**: the decisions, tool calls and Quality Gate checks of each Investigation.
+- **Evaluations**: the stored results of every evaluation run, with the dataset, models, index and commit each was measured on, and the cases that failed.
 - **Knowledge Base**: the indexed Sources and their Chunks.
 
 The clock controls (pause, speed, skip, reset) sit in the header of every page. The interface follows the system's light or dark setting and works on a phone.
 
-Not built yet: Incidents, Evaluations, FinOps and Settings pages, follow-up questions within a conversation, and interface actions requested by the agent. In Docker the worker has no models, so answers there are assembled from computed facts and say so.
+Not built yet: Incidents, FinOps and Settings pages, follow-up questions within a conversation, and interface actions requested by the agent. In Docker the worker has no models, so answers there are assembled from computed facts and say so.
 
 ## Corpus
 
@@ -63,7 +64,7 @@ curl -X POST localhost:8000/api/v1/retrieval/search \
 
 The response carries every stage: the BM25 and dense lists, each candidate's rank in each, its fused score, its position before and after reranking, and per-stage timings. Scores are raw model outputs, not probabilities.
 
-`make eval` runs the ablation (E0 to E3, and E4 with `--rewrite`) and writes the [latest report](evals/results/dev-v0/report.md). The numbers come from a 16-query development set written by the same author as the corpus, so they are optimistic and are not holdout results.
+`make eval` runs the ablation on the development set (E0 to E3, and E4 with `--rewrite`). See [Evaluation](#evaluation) for what was measured.
 
 ## Cloud Sandbox
 
@@ -125,15 +126,35 @@ curl -b jar localhost:8000/api/v1/investigations/<investigation_id>
 - Other routes: `GET /investigations`, `.../trace`, `.../evidence/{evidence_id}`. Another session gets `404` for all of them.
 - Limits per day: 5 Investigations per session and 20 in total by default, 10 queued at a time, 2 running at a time.
 
-### Measured behaviour
+## Evaluation
 
-`make eval-agent` runs [ten fixed cases](evals/datasets/agent-dev-v0) with `qwen3:4b` on a CPU. [Latest run](evals/results/agent-dev-v0/report.md): all ten ended in the expected status, the four cases that should not be answered were declined, no Citation pointed at missing Evidence, and the case with withheld logs named no failure mode. A case with a model-written answer took 64 to 110 seconds.
+```bash
+make eval            # retrieval ablation on the development set
+make eval-agent      # investigator cases on the development set, with the local model
+make eval-security   # prompt-injection and disclosure cases
+make eval-holdout    # both holdout sets; not for tuning
+```
 
-What this does not show:
+There are two kinds of dataset, each with a development set and a holdout set, plus a small security set. The holdout sets were written by a separate model session that saw the corpus and the simulator but not the retrieval code, the investigator or the development sets. Configurations and thresholds are chosen on the development sets and frozen before the holdout is run. All questions and judgments were written by language models and **none was reviewed by a person**. Details are in [evals/datasets](evals/datasets/README.md).
 
-- The cases were written by the author of the investigator and check behaviour, not correctness. No case has a reference answer.
-- Verification removed none of the 33 claims, and it only checks Citations and numbers. In the backlog case the model's summary said arrivals "increased" while the Evidence shows a steady rate, and that passed. A sentence that misreads its Evidence is not caught yet.
-- Query rewriting made retrieval worse when measured: E4 reached Recall@10 0.781 against 0.890 for E3 on [dev-v0](evals/results/dev-v0/report.md). The investigator therefore searches documents with the question as asked.
+Results of the runs of 2026-12-04, from [evals/results](evals/results/README.md):
+
+| | Development | Holdout |
+|---|---|---|
+| Retrieval, nDCG@10 of the configuration in use (E3) | 0.810 | 0.694 (0.621 to 0.762) |
+| Retrieval, nDCG@10 of dense search alone | 0.790 | 0.710 |
+| Answerable queries the relevance threshold accepts | 38 of 39 | 24 of 27 |
+| Unanswerable queries it rejects | 4 of 5 | 2 of 5 |
+| Investigator cases that ended in an expected status | 17 of 18 | 11 of 16 |
+| Investigator cases that stated something unsupported | 0 | 0 |
+
+What they say:
+
+- The holdout does not show that hybrid search with reranking ranks better than dense search alone, which is twenty times faster. The reranker is kept because the Quality Gate uses its scores, and the question stays open.
+- A threshold on the reranker's score does not separate unanswerable questions from answerable ones on the holdout.
+- The investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
+- Verification checks Citations and numbers. Nothing measures whether a sentence is a fair reading of its Evidence.
+- An answer written by `qwen3:4b` on a CPU took about two minutes.
 
 ## Layout
 
@@ -142,7 +163,7 @@ What this does not show:
 | `src/faultgraph/domain` | Models, enums, settings. No I/O. |
 | `src/faultgraph/ingestion` | Allowlisted sources, Markdown parsing, chunking and index bundles. |
 | `src/faultgraph/retrieval` | Tokenizer, BM25, dense search, RRF and the hybrid searcher. |
-| `src/faultgraph/evaluation` | Metrics and the retrieval ablation runner. |
+| `src/faultgraph/evaluation` | Metrics, the retrieval ablation runner, the investigator runner and pooling of judgments. |
 | `src/faultgraph/scenarios` | Discrete-event engine, virtual clock, Presets and topology. Pure: no I/O besides reading preset files. |
 | `src/faultgraph/agent` | The investigator: graph, planner, tools, Signals, Quality Gate and verification. |
 | `src/faultgraph/application` | Use cases: sessions, Scenario Runs, Investigations as jobs and the worker. |
@@ -151,7 +172,8 @@ What this does not show:
 | `src/faultgraph/api` | FastAPI application. |
 | `apps/web` | Next.js frontend: pages in `app`, shared state and components in `components`, API client and generated types in `lib`, browser tests in `e2e`. |
 | `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
-| `evals/datasets` | Retrieval queries with relevance judgments, and investigator cases. |
+| `evals/datasets` | Development, holdout and security sets: retrieval queries with relevance judgments, and investigator cases. |
+| `evals/fixtures` | Documents indexed only for a test case, such as a runbook that carries a prompt injection. |
 | `evals/results` | Measured results, with the index version and commit they came from. |
 | `docs` | [Decisions](docs/DECISIONS.md), [ADRs](docs/adr) and the original project guide. |
 
@@ -167,8 +189,8 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M3 | Simulated Cloud Sandbox | Done |
 | M4 | Investigator | Done |
 | M5 | API and jobs | Done |
-| M6 | Interface | In review |
-| M7 | Evaluation | Not started |
+| M6 | Interface | Done |
+| M7 | Evaluation | In review |
 | M8 | Real AWS | Not started |
 | M9 | Public demo | Not started |
 
