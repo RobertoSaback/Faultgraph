@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 
+from faultgraph.evaluation.agent_runner import load_cases
 from faultgraph.ingestion.bundle import Bundle, build_bundle, load_current_bundle
 
 REPO = Path(__file__).resolve().parents[2]
-DATASET = REPO / "evals" / "datasets" / "dev-v0"
+DATASETS = REPO / "evals" / "datasets"
 RUNBOOK_SECTIONS = {
     "scope",
     "architecture-assumptions",
@@ -46,16 +47,17 @@ def test_chunks_fit_the_size_limit(bundle: Bundle) -> None:
     assert all(c.token_estimate <= limit for c in bundle.chunks)
 
 
-def test_relevance_judgments_point_at_real_sections(bundle: Bundle) -> None:
+@pytest.mark.parametrize("name", ["retrieval-dev-v1", "retrieval-holdout-v1"])
+def test_relevance_judgments_point_at_real_sections(bundle: Bundle, name: str) -> None:
     sections = {c.section_id for c in bundle.chunks}
     queries = {}
-    for line in (DATASET / "queries.jsonl").read_text("utf-8").splitlines():
+    for line in (DATASETS / name / "queries.jsonl").read_text("utf-8").splitlines():
         query = json.loads(line)
         queries[query["_id"]] = query
-    with (DATASET / "qrels.tsv").open(encoding="utf-8", newline="") as handle:
+    with (DATASETS / name / "qrels.tsv").open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle, delimiter="\t"))
 
-    assert len(queries) >= 12
+    assert len(queries) >= 30
     seen = set()
     for row in rows:
         assert row["query-id"] in queries
@@ -65,6 +67,21 @@ def test_relevance_judgments_point_at_real_sections(bundle: Bundle) -> None:
         assert pair not in seen
         seen.add(pair)
 
-    judged = {row["query-id"] for row in rows}
+    relevant = {row["query-id"] for row in rows if int(row["score"]) >= 2}
     for query_id, query in queries.items():
-        assert (query_id in judged) == query["answerable"], query_id
+        assert (query_id in relevant) == query["answerable"], query_id
+
+
+@pytest.mark.parametrize("name", ["investigations-dev-v1", "investigations-holdout-v1"])
+def test_investigation_cases_are_well_formed(name: str) -> None:
+    presets = {path.stem for path in (REPO / "data" / "scenarios" / "presets").glob("*.yaml")}
+    cases = load_cases(DATASETS / name)
+    assert len(cases) >= 16
+    assert len({case.case_id for case in cases}) == len(cases)
+    statuses = {"answered", "partial", "insufficient_evidence", "needs_clarification"}
+    for case in cases:
+        assert set(case.expect_status) <= statuses and case.expect_status, case.case_id
+        if case.scenario and case.scenario.preset:
+            assert case.scenario.preset in presets, case.case_id
+        if case.corpus_fixture:
+            assert (REPO / "evals" / "fixtures" / f"{case.corpus_fixture}.md").exists()

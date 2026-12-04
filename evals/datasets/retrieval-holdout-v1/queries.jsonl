@@ -1,0 +1,32 @@
+{"_id": "h001", "text": "same order shows up twice in the worker logs, is that a bug?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h002", "text": "we pushed the dead letter messages back to the main queue and they all landed in the DLQ again", "answerable": true, "kind": "paraphrase"}
+{"_id": "h003", "text": "roughly how many orders a minute can the workers get through?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h004", "text": "an order is marked done but there is no file for it in S3", "answerable": true, "kind": "paraphrase"}
+{"_id": "h005", "text": "failures started right after we shipped a new build. can I write in the postmortem that the release did it?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h006", "text": "the queue depth graph has a hole for a few minutes, does that mean the queue was empty then?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h007", "text": "who is supposed to fix the worker's permissions, and how wide should the grant be?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h008", "text": "the function keeps getting killed at its time limit. how do I work out which part of it is slow?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h009", "text": "failed messages were gone from the dead letter queue before anybody got to look at them", "answerable": true, "kind": "paraphrase"}
+{"_id": "h010", "text": "will the worker see orders in the same sequence they were submitted?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h011", "text": "does the fake environment reproduce cold starts or lambda throttling?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h012", "text": "we rolled the release back. how do I show that it actually helped?", "answerable": true, "kind": "paraphrase"}
+{"_id": "h013", "text": "what does message.visible_again mean", "answerable": true, "kind": "identifier"}
+{"_id": "h014", "text": "ConditionalCheckFailedException showing up in order-worker logs", "answerable": true, "kind": "identifier"}
+{"_id": "h015", "text": "is DOWNSTREAM_UNAVAILABLE worth retrying", "answerable": true, "kind": "identifier"}
+{"_id": "h016", "text": "ReportBatchItemFailures", "answerable": true, "kind": "identifier"}
+{"_id": "h017", "text": "data_mode and observed_at on an event, what are they", "answerable": true, "kind": "identifier"}
+{"_id": "h018", "text": "message went over maxReceiveCount, where is it now", "answerable": true, "kind": "identifier"}
+{"_id": "h019", "text": "worker error count is up. how do I tell a timeout from a permissions problem from a bad message?", "answerable": true, "kind": "multi_source"}
+{"_id": "h020", "text": "main queue is piling up and the dead letter queue is filling at the same time, where do I start?", "answerable": true, "kind": "multi_source"}
+{"_id": "h021", "text": "is it safe to replay dead-lettered orders when some of them may already have gone through?", "answerable": true, "kind": "multi_source"}
+{"_id": "h022", "text": "processing attempts are way above the number of accepted orders. are we double processing or just counting wrong?", "answerable": true, "kind": "multi_source"}
+{"_id": "h023", "text": "the worker's permissions are fixed now but a pile of orders from before is still stuck. what next?", "answerable": true, "kind": "multi_source"}
+{"_id": "h024", "text": "when does giving the lambda more time actually help, and when does it only hide the problem?", "answerable": true, "kind": "conditional"}
+{"_id": "h025", "text": "should I add more worker concurrency if the worker is throwing errors?", "answerable": true, "kind": "conditional"}
+{"_id": "h026", "text": "errors only showed up for a few seconds right after the release and then went away. still a regression?", "answerable": true, "kind": "conditional"}
+{"_id": "h027", "text": "what if a malformed order somehow gets past the API, does the worker keep retrying it?", "answerable": true, "kind": "conditional"}
+{"_id": "h028", "text": "how much memory is order-worker configured with?", "answerable": false, "kind": "unanswerable"}
+{"_id": "h029", "text": "who is on call for the order pipeline this week and how do I page them?", "answerable": false, "kind": "unanswerable"}
+{"_id": "h030", "text": "what is the visibility timeout on order-queue set to right now?", "answerable": false, "kind": "unanswerable"}
+{"_id": "h031", "text": "at what oldest-message age does the queue alarm fire?", "answerable": false, "kind": "unanswerable"}
+{"_id": "h032", "text": "which job reconciles missing reports and how often does it run?", "answerable": false, "kind": "unanswerable"}

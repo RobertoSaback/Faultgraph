@@ -13,6 +13,7 @@ const SECTIONS = [
   { href: "/scenarios", label: "Scenario Lab" },
   { href: "/retrieval", label: "Retrieval Lab" },
   { href: "/traces", label: "Agent Traces" },
+  { href: "/evaluations", label: "Evaluations" },
   { href: "/knowledge", label: "Knowledge Base" },
 ];
 

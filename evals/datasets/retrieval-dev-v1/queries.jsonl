@@ -1,0 +1,44 @@
+{"_id": "q001", "text": "Why are messages ending up in the dead-letter queue?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q002", "text": "How do I confirm that the order worker is timing out?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q003", "text": "Would increasing the worker timeout fix the problem?", "answerable": true, "kind": "conditional"}
+{"_id": "q004", "text": "How can I prevent an order from being processed twice?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q005", "text": "Why is the queue growing?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q006", "text": "What does ConditionalCheckFailedException mean?", "answerable": true, "kind": "identifier"}
+{"_id": "q007", "text": "The worker gets an access denied error writing to DynamoDB. What should I check?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q008", "text": "Did the last deployment cause the errors?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q009", "text": "How many orders per minute can five workers handle?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q010", "text": "What should the SQS visibility timeout be relative to the Lambda timeout?", "answerable": true, "kind": "multi_source"}
+{"_id": "q011", "text": "How do I move messages back from the DLQ to the main queue?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q012", "text": "What happens if the worker fails after updating the order but before writing the report?", "answerable": true, "kind": "conditional"}
+{"_id": "q013", "text": "What does ReportBatchItemFailures do?", "answerable": true, "kind": "identifier"}
+{"_id": "q014", "text": "Which fields does an order message contain?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q015", "text": "How do I configure a VPC endpoint for the orders table?", "answerable": false, "kind": "unanswerable"}
+{"_id": "q016", "text": "What is the difference between a processing attempt and an order?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q017", "text": "Orders sit in accepted for ages before anything picks them up. Where do I look?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q018", "text": "Is one large reading of queue depth enough to say we have a backlog?", "answerable": true, "kind": "conditional"}
+{"_id": "q019", "text": "What does TASK_TIMEOUT mean, and will the message be retried?", "answerable": true, "kind": "identifier"}
+{"_id": "q020", "text": "The error count went up but every invocation finishes quickly. What could that be?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q021", "text": "We see DOWNSTREAM_UNAVAILABLE right after a release. Is the new version to blame?", "answerable": true, "kind": "identifier"}
+{"_id": "q022", "text": "Can I say a release broke things when no release is on record for that period?", "answerable": true, "kind": "conditional"}
+{"_id": "q023", "text": "Should we go back to the previous version or patch the new one?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q024", "text": "Why would messages in the dead-letter queue expire before anyone looked at them?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q025", "text": "Is it safe to replay dead-lettered orders that may already have finished?", "answerable": true, "kind": "multi_source"}
+{"_id": "q026", "text": "The same order id shows up in several attempts. Is that a bug?", "answerable": true, "kind": "multi_source"}
+{"_id": "q027", "text": "What exactly does a permission error tell me, and what does it leave out?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q028", "text": "Who is supposed to change what the worker is allowed to do?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q029", "text": "Which states can an order go through?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q030", "text": "Are orders guaranteed to be handled in the sequence they came in?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q031", "text": "A data point is missing for the queue. Do I read that as zero?", "answerable": true, "kind": "conditional"}
+{"_id": "q032", "text": "Does the simulated system include cold starts or throttled invocations?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q033", "text": "Which fields does every event carry?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q034", "text": "What does a message.visible_again event tell me?", "answerable": true, "kind": "identifier"}
+{"_id": "q035", "text": "How do I check that a fix for the timeouts really worked?", "answerable": true, "kind": "paraphrase"}
+{"_id": "q036", "text": "The queue is behind. Add workers, or deal with the errors first?", "answerable": true, "kind": "conditional"}
+{"_id": "q037", "text": "What happens to an order whose payload is malformed?", "answerable": true, "kind": "multi_source"}
+{"_id": "q038", "text": "How do I create a CloudWatch alarm on the depth of the dead-letter queue?", "answerable": false, "kind": "unanswerable"}
+{"_id": "q039", "text": "What does it cost per month to run the order worker?", "answerable": false, "kind": "unanswerable"}
+{"_id": "q040", "text": "How do I turn on X-Ray tracing for order-worker?", "answerable": false, "kind": "unanswerable"}
+{"_id": "q041", "text": "How much memory should order-worker be given?", "answerable": false, "kind": "unanswerable"}
+{"_id": "q042", "text": "When is a message moved aside instead of being delivered again?", "answerable": true, "kind": "conditional"}
+{"_id": "q043", "text": "How can I tell a timeout from a permission failure by looking at the metrics?", "answerable": true, "kind": "multi_source"}
+{"_id": "q044", "text": "Is the report file certain to exist once an order is completed?", "answerable": true, "kind": "paraphrase"}

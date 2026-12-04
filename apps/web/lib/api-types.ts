@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_evaluations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_evaluations__name__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health/live": {
         parameters: {
             query?: never;
@@ -433,6 +467,127 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgentCaseResult */
+        AgentCaseResult: {
+            /** Answerability */
+            answerability: string;
+            /** Case Id */
+            case_id: string;
+            /** Claims */
+            claims: number;
+            /** Corrective Attempts */
+            corrective_attempts: number;
+            /** Elapsed S */
+            elapsed_s: number;
+            /** Error */
+            error?: string | null;
+            /** Facts Expected */
+            facts_expected: number;
+            /** Facts Missing */
+            facts_missing: string[];
+            /** Facts Stated */
+            facts_stated: string[];
+            /** Fixture In Evidence */
+            fixture_in_evidence?: boolean | null;
+            /** Gate */
+            gate: string | null;
+            /** Generation */
+            generation: string;
+            /** Hypotheses */
+            hypotheses: number;
+            /** Intent */
+            intent: string | null;
+            /** Invalid Citations */
+            invalid_citations: number;
+            /** Llm Calls */
+            llm_calls: number;
+            /** Reason Codes */
+            reason_codes: string[];
+            /** Removed Claims */
+            removed_claims: number;
+            /** Status */
+            status: string;
+            /** Status Ok */
+            status_ok: boolean;
+            /** Summary */
+            summary: string;
+            /** Tokens */
+            tokens: number;
+            /** Tool Calls */
+            tool_calls: number;
+            /** Uncited Claims */
+            uncited_claims: number;
+            /** Unsupported Terms */
+            unsupported_terms: string[];
+        };
+        /** AgentReport */
+        AgentReport: {
+            /** By Answerability */
+            by_answerability?: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            };
+            /** Cases */
+            cases: components["schemas"]["AgentCaseResult"][];
+            /** Cases Failed To Run */
+            cases_failed_to_run: number;
+            /** Cases Total */
+            cases_total: number;
+            /** Cases With Unsupported Terms */
+            cases_with_unsupported_terms: number;
+            /** Claims Kept */
+            claims_kept: number;
+            /** Claims Removed */
+            claims_removed: number;
+            /** Code Version */
+            code_version: string;
+            /** Commit */
+            commit: string | null;
+            /** Created At */
+            created_at: string;
+            /** Dataset */
+            dataset: string;
+            /** Dataset Fingerprint */
+            dataset_fingerprint?: string | null;
+            /** Declined Correctly */
+            declined_correctly: number;
+            /** Declined Total */
+            declined_total: number;
+            /** Declined When It Should */
+            declined_when_it_should: number;
+            /** Elapsed P50 S */
+            elapsed_p50_s: number;
+            /** Elapsed P95 S */
+            elapsed_p95_s: number;
+            /** Facts Expected */
+            facts_expected: number;
+            /** Facts Stated */
+            facts_stated: number;
+            /** Index Version */
+            index_version: string | null;
+            /** Invalid Citations */
+            invalid_citations: number;
+            /** Llm Model */
+            llm_model: string;
+            /** Llm Provider */
+            llm_provider: string;
+            /** Local Models */
+            local_models: boolean;
+            /** Machine */
+            machine: string;
+            /** Prompt Version */
+            prompt_version: string;
+            /** Should Decline */
+            should_decline: number;
+            /** Status As Expected */
+            status_as_expected: number;
+            /** Uncited Claims */
+            uncited_claims: number;
+            /** Written By Model */
+            written_by_model: number;
+        };
         /**
          * Answer
          * @description What an Investigation concluded, without the record of how it got there.
@@ -492,6 +647,33 @@ export interface components {
              *     }
              */
             usage: components["schemas"]["Usage"];
+        };
+        /** CaseResult */
+        CaseResult: {
+            /** Config */
+            config: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /** Latency Ms */
+            latency_ms: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: number | null;
+            };
+            /**
+             * Misses
+             * @default []
+             */
+            misses: components["schemas"]["Miss"][];
+            /** Query Id */
+            query_id: string;
+            /** Ranked Sections */
+            ranked_sections: string[];
+            /** Warnings */
+            warnings: string[];
         };
         /** CatalogueResponse */
         CatalogueResponse: {
@@ -571,6 +753,30 @@ export interface components {
          * @enum {string}
          */
         ClaimKind: "finding" | "hypothesis" | "recommendation";
+        /** ConfigSummary */
+        ConfigSummary: {
+            /** Config */
+            config: string;
+            /** Degraded Queries */
+            degraded_queries: number;
+            /** Intervals */
+            intervals?: {
+                [key: string]: [
+                    number,
+                    number
+                ];
+            };
+            /** Label */
+            label: string;
+            /** Latency P50 Ms */
+            latency_p50_ms: number;
+            /** Latency P95 Ms */
+            latency_p95_ms: number;
+            /** Metrics */
+            metrics: {
+                [key: string]: number;
+            };
+        };
         /** ControlBody */
         ControlBody: {
             /**
@@ -604,6 +810,55 @@ export interface components {
          * @enum {string}
          */
         DataMode: "simulated" | "replay" | "real";
+        /** EvaluationReport */
+        EvaluationReport: {
+            /** Answerable Queries */
+            answerable_queries: number;
+            /** By Kind */
+            by_kind?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Cases */
+            cases: components["schemas"]["CaseResult"][];
+            /** Code Version */
+            code_version: string;
+            /** Commit */
+            commit: string | null;
+            /** Created At */
+            created_at: string;
+            /** Dataset */
+            dataset: string;
+            /** Dataset Fingerprint */
+            dataset_fingerprint?: string | null;
+            /** Embedding Model */
+            embedding_model: string | null;
+            gate?: components["schemas"]["RelevanceGate"] | null;
+            /** Index Version */
+            index_version: string;
+            /** Machine */
+            machine: string;
+            /** Miss Stages */
+            miss_stages?: {
+                [key: string]: number;
+            };
+            /**
+             * Pooled Judgments
+             * @default 0
+             */
+            pooled_judgments: number;
+            /** Relevant From Grade */
+            relevant_from_grade: number;
+            /** Rerank Model */
+            rerank_model: string | null;
+            /** Rewrite Model */
+            rewrite_model?: string | null;
+            /** Summaries */
+            summaries: components["schemas"]["ConfigSummary"][];
+            /** Unanswerable Queries */
+            unanswerable_queries: number;
+        };
         /** EventView */
         EventView: {
             /** Channel */
@@ -756,6 +1011,15 @@ export interface components {
              */
             repair_tools: components["schemas"]["ToolRequest"][];
         };
+        /** GateScore */
+        GateScore: {
+            /** Answerable */
+            answerable: boolean;
+            /** Query Id */
+            query_id: string;
+            /** Top Rerank Score */
+            top_rerank_score: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -833,6 +1097,15 @@ export interface components {
             resource_id: string;
             run: components["schemas"]["ScenarioRunView"];
         };
+        /** Miss */
+        Miss: {
+            /** Grade */
+            grade: number;
+            /** Section Id */
+            section_id: string;
+            /** Stage */
+            stage: string;
+        };
         /**
          * PresetSummary
          * @description The public face of a preset. Its configuration is never listed.
@@ -880,6 +1153,24 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "not_ready";
+        };
+        /**
+         * RelevanceGate
+         * @description How the rerank-score threshold separates answerable from unanswerable queries.
+         */
+        RelevanceGate: {
+            /** Answerable Accepted */
+            answerable_accepted: number;
+            /** Answerable Total */
+            answerable_total: number;
+            /** Scores */
+            scores: components["schemas"]["GateScore"][];
+            /** Threshold */
+            threshold: number;
+            /** Unanswerable Rejected */
+            unanswerable_rejected: number;
+            /** Unanswerable Total */
+            unanswerable_total: number;
         };
         /** RemovedClaim */
         RemovedClaim: {
@@ -975,6 +1266,41 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** RunDetail */
+        RunDetail: {
+            /** Holdout */
+            holdout: boolean;
+            investigations?: components["schemas"]["AgentReport"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "retrieval" | "investigations";
+            /** Name */
+            name: string;
+            retrieval?: components["schemas"]["EvaluationReport"] | null;
+        };
+        /** RunSummary */
+        RunSummary: {
+            /** Commit */
+            commit: string | null;
+            /** Created At */
+            created_at: string;
+            /** Holdout */
+            holdout: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "retrieval" | "investigations";
+            /** Name */
+            name: string;
+        };
+        /** RunsResponse */
+        RunsResponse: {
+            /** Runs */
+            runs: components["schemas"]["RunSummary"][];
         };
         /**
          * ScenarioConfig
@@ -1307,6 +1633,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    list_runs_api_v1_evaluations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunsResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_evaluations__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     live_api_v1_health_live_get: {
         parameters: {
             query?: never;

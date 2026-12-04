@@ -101,7 +101,7 @@ def normalise_rewrite(
 def doc_queries(rewrite: RewritePlan, question: str) -> tuple[str, ...]:
     """Documents are searched with the question as asked.
 
-    Searching the rewritten variants as well was measured (E4 on dev-v0) and ranked
+    Searching the rewritten variants as well was measured (E4, decision D-56) and ranked
     worse than the original question alone, so the rewrite only classifies the intent
     and names entities. Corrective searches add their own queries later.
     """

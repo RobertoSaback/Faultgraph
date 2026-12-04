@@ -22,6 +22,10 @@ export type SearchBody = Schemas["SearchBody"];
 export type Sources = Schemas["SourcesResponse"];
 export type Chunks = Schemas["ChunksResponse"];
 export type Readiness = Schemas["Readiness"];
+export type EvaluationRuns = Schemas["RunsResponse"];
+export type EvaluationRun = Schemas["RunDetail"];
+export type RetrievalReport = Schemas["EvaluationReport"];
+export type InvestigationReport = Schemas["AgentReport"];
 
 const BASE = "/api/v1";
 
@@ -130,6 +134,9 @@ export const api = {
   cancel: (id: string) => post<Investigation>(`/investigations/${id}/cancel`),
   trace: (id: string) => request<Trace>(`/investigations/${id}/trace`),
   search: (body: SearchBody) => post<SearchResponse>("/retrieval/search", body),
+  evaluations: () => request<EvaluationRuns>("/evaluations"),
+  evaluation: (name: string) =>
+    request<EvaluationRun>(`/evaluations/${encodeURIComponent(name)}`),
   sources: () => request<Sources>("/knowledge/sources"),
   chunks: (sourceId: string) =>
     request<Chunks>(`/knowledge/chunks?source_id=${encodeURIComponent(sourceId)}`),
