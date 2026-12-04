@@ -9,7 +9,7 @@ from faultgraph.application.scenario_runs import ControlAction, ScenarioRunView
 from faultgraph.domain.errors import ConflictError, NotFoundError, QuotaExceededError
 from faultgraph.scenarios.clock import ALLOWED_SPEEDS
 from faultgraph.scenarios.config import ScenarioConfig
-from faultgraph.scenarios.engine import METRIC_PERIOD_S
+from faultgraph.scenarios.replay import ReplayManifest
 from faultgraph.scenarios.topology import EDGES, RESOURCE_IDS, RESOURCES, Resource
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
@@ -26,6 +26,7 @@ class PresetSummary(BaseModel):
 
 class CatalogueResponse(BaseModel):
     presets: tuple[PresetSummary, ...]
+    replays: tuple[ReplayManifest, ...] = ()
     config_schema: dict[str, Any]
     allowed_speeds: tuple[int, ...]
 
@@ -33,11 +34,13 @@ class CatalogueResponse(BaseModel):
 class CreateRunBody(BaseModel):
     preset_id: str | None = Field(default=None, max_length=64)
     config: ScenarioConfig | None = None
+    replay_id: str | None = Field(default=None, max_length=64)
 
     @model_validator(mode="after")
     def _exactly_one(self) -> Self:
-        if (self.preset_id is None) == (self.config is None):
-            raise ValueError("give exactly one of preset_id or config")
+        given = [v for v in (self.preset_id, self.config, self.replay_id) if v is not None]
+        if len(given) != 1:
+            raise ValueError("give exactly one of preset_id, config or replay_id")
         return self
 
 
@@ -110,6 +113,7 @@ def list_presets(service: Service) -> CatalogueResponse:
             )
             for p in service.presets
         ),
+        replays=service.replays,
         config_schema=ScenarioConfig.model_json_schema(),
         allowed_speeds=ALLOWED_SPEEDS,
     )
@@ -123,6 +127,8 @@ def topology() -> TopologyResponse:
 @router.post("/runs", status_code=status.HTTP_201_CREATED)
 def create_run(body: CreateRunBody, service: Service, session: Session) -> ScenarioRunView:
     try:
+        if body.replay_id is not None:
+            return service.create_replay_run(session, body.replay_id)
         return service.create_run(session, body.preset_id, body.config)
     except (NotFoundError, ConflictError, QuotaExceededError) as exc:
         raise _translate(exc) from exc
@@ -189,7 +195,7 @@ def list_series(run_id: str, service: Service, session: Session) -> SeriesRespon
         grouped.setdefault(key, []).append((point.virtual_offset_ms, point.value))
     return SeriesResponse(
         run=view,
-        period_s=METRIC_PERIOD_S,
+        period_s=view.metric_period_s,
         series=tuple(
             Series(resource_id=r, metric=m, statistic=s, unit=u, points=tuple(values))
             for (r, m, s, u), values in grouped.items()

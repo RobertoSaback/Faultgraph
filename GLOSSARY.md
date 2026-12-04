@@ -21,8 +21,16 @@ A versioned, ready-made scenario configuration from the catalogue, such as Lambd
 _Avoid_: scenario (when meaning the catalogue entry), template
 
 **Scenario Run**:
-One isolated execution of a Preset or of a custom configuration, owned by a single session.
+One isolated execution of a Preset, of a custom configuration or of a Replay, owned by a single session.
 _Avoid_: scenario, simulation, incident
+
+**Replay**:
+A frozen, sanitised recording of telemetry that a Scenario Run can reproduce under the Virtual Clock. It has no Answer Key.
+_Avoid_: recording (in code), snapshot, real run
+
+**Lab**:
+The real AWS copy of the Cloud Sandbox, deployed once by an operator to capture a Replay and then destroyed.
+_Avoid_: production, the AWS environment, sandbox
 
 **Incident**:
 What the investigator observes and records from telemetry. It is never the configuration that was injected.

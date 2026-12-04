@@ -108,7 +108,9 @@ export const api = {
   session: () => request<Session>("/session"),
   catalogue: () => request<Catalogue>("/scenarios/presets"),
   topology: () => request<Topology>("/scenarios/topology"),
-  createRun: (body: { preset_id: string } | { config: Record<string, unknown> }) =>
+  createRun: (
+    body: { preset_id: string } | { config: Record<string, unknown> } | { replay_id: string },
+  ) =>
     post<Run>("/scenarios/runs", body),
   run: (id: string) => request<Run>(`/scenarios/runs/${id}`),
   control: (run: Run, control: Control) =>

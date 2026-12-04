@@ -8,3 +8,5 @@ var
 .env.*
 docs
 tests
+.tools
+infra

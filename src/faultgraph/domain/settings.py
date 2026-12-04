@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     index_root: Path = Path("var/indexes")
     sources_file: Path = Path("data/sources.yaml")
     presets_dir: Path = Path("data/scenarios/presets")
+    replays_dir: Path = Path("data/replays")
     # Precomputed evaluation results, served read-only.
     evals_dir: Path = Path("evals/results")
 

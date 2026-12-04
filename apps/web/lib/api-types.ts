@@ -685,6 +685,11 @@ export interface components {
             };
             /** Presets */
             presets: components["schemas"]["PresetSummary"][];
+            /**
+             * Replays
+             * @default []
+             */
+            replays: components["schemas"]["ReplayManifest"][];
         };
         /**
          * Chunk
@@ -803,6 +808,8 @@ export interface components {
             config?: components["schemas"]["ScenarioConfig"] | null;
             /** Preset Id */
             preset_id?: string | null;
+            /** Replay Id */
+            replay_id?: string | null;
         };
         /**
          * DataMode
@@ -1179,6 +1186,63 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * ReplayManifest
+         * @description Public description and provenance of a Replay.
+         */
+        ReplayManifest: {
+            /** Captured From */
+            captured_from: string;
+            /** Captured To */
+            captured_to: string;
+            /** Description */
+            description: string;
+            /** Duration S */
+            duration_s: number;
+            /** Event Count */
+            event_count: number;
+            /** Exported At */
+            exported_at: string;
+            /** Metric Period S */
+            metric_period_s: number;
+            /** Metric Point Count */
+            metric_point_count: number;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "aws" | "simulation";
+            /**
+             * Procedure
+             * @default []
+             */
+            procedure: string[];
+            /** Region */
+            region?: string | null;
+            /** Replay Id */
+            replay_id: string;
+            /**
+             * Sanitisation
+             * @default []
+             */
+            sanitisation: string[];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Sha256 */
+            sha256?: {
+                [key: string]: string;
+            };
+            /** Title */
+            title: string;
+            /** Unavailable */
+            unavailable?: {
+                [key: string]: unknown;
+            };
+        };
         /** Resource */
         Resource: {
             /**
@@ -1383,13 +1447,20 @@ export interface components {
             /**
              * Data Mode
              * @default simulated
-             * @constant
+             * @enum {string}
              */
-            data_mode: "simulated";
+            data_mode: "simulated" | "replay";
             /** Horizon Ms */
             horizon_ms: number;
+            /**
+             * Metric Period S
+             * @default 10
+             */
+            metric_period_s: number;
             /** Preset Id */
             preset_id: string | null;
+            /** Replay Id */
+            replay_id?: string | null;
             /** Revision */
             revision: number;
             /** Scenario Run Id */

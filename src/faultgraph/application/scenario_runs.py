@@ -16,6 +16,7 @@ from faultgraph.scenarios.config import ScenarioConfig, TelemetryGaps
 from faultgraph.scenarios.engine import ENGINE_VERSION, MetricPoint, ObservableEvent, simulate
 from faultgraph.scenarios.presets import Preset
 from faultgraph.scenarios.projection import answer_key, apply_gaps
+from faultgraph.scenarios.replay import Replay, ReplayManifest
 from faultgraph.scenarios.topology import RESOURCE_IDS
 from faultgraph.storage import db, investigation_store, scenario_store
 from faultgraph.storage.scenario_store import ScenarioRunRow, SessionRow
@@ -33,13 +34,15 @@ class ScenarioRunView(StrictModel):
 
     scenario_run_id: str
     status: Literal["running", "paused", "finished", "cancelled"]
-    data_mode: Literal["simulated"] = "simulated"
+    data_mode: Literal["simulated", "replay"] = "simulated"
     preset_id: str | None
+    replay_id: str | None = None
     config: dict[str, object] | None
     virtual_now_ms: int
     horizon_ms: int
     speed: int
     revision: int
+    metric_period_s: int = 10
     unavailable: dict[str, object]
 
 
@@ -51,14 +54,20 @@ class ScenarioService:
         settings: Settings,
         presets: dict[str, Preset],
         now: Callable[[], int] = wall_clock_ms,
+        replays: dict[str, Replay] | None = None,
     ) -> None:
         self._settings = settings
         self._presets = presets
+        self._replays = replays or {}
         self._now = now
 
     @property
     def presets(self) -> tuple[Preset, ...]:
         return tuple(self._presets.values())
+
+    @property
+    def replays(self) -> tuple[ReplayManifest, ...]:
+        return tuple(replay.manifest for replay in self._replays.values())
 
     # Sessions
 
@@ -198,8 +207,52 @@ class ScenarioService:
                 conn.close()
             # A reset never rewinds: it cancels this run and starts a fresh one.
             config = ScenarioConfig.model_validate(run.public_config) if run.public_config else None
+            if run.replay_id is not None:
+                return self.create_replay_run(session, run.replay_id)
             return self.create_run(session, run.preset_id, config)
         return self.get_run(session, run_id)
+
+    def create_replay_run(self, session: SessionRow, replay_id: str) -> ScenarioRunView:
+        """Start a run that reproduces a Replay under the virtual clock."""
+        replay = self._replays.get(replay_id)
+        if replay is None:
+            raise NotFoundError("unknown replay")
+        manifest = replay.manifest
+        now = self._now()
+        conn = db.connect(self._settings.db_path)
+        try:
+            used = scenario_store.count_runs_since(conn, session.session_id, now - _DAY_MS)
+            if used >= self._settings.max_scenario_runs_per_session_per_day:
+                raise QuotaExceededError("daily scenario run limit reached for this session")
+            run = ScenarioRunRow(
+                scenario_run_id="scn_" + secrets.token_hex(12),
+                session_id=session.session_id,
+                status="active",
+                preset_id=None,
+                preset_version=None,
+                public_config=None,
+                unavailable=manifest.unavailable,
+                clock=virtual_clock.resume(ClockState(horizon_ms=manifest.duration_s * 1000), now),
+                revision=0,
+                created_at_wall_ms=now,
+                data_mode=DataMode.REPLAY.value,
+                replay_id=replay_id,
+                metric_period_s=manifest.metric_period_s,
+            )
+            # A Replay has no Answer Key: nobody injected anything the system knows about.
+            scenario_store.insert_run(
+                conn,
+                run,
+                seed=0,
+                engine_version=f"replay:{replay_id}",
+                private_config={},
+                answer_key={},
+                events=replay.events,
+                metrics=replay.metrics,
+            )
+        finally:
+            conn.close()
+        return self._view(run, now)
 
     def events(
         self, session: SessionRow, run_id: str, after_seq: int, limit: int
@@ -279,7 +332,7 @@ class ScenarioService:
             session_id=session.session_id,
             scenario_run_id=run_id,
             snapshot_id=f"snap_{run_id[4:12]}_{visible}",
-            data_mode=DataMode.SIMULATED,
+            data_mode=DataMode(run.data_mode),
             visible_until_ms=visible,
             allowed_resource_ids=RESOURCE_IDS,
         )
@@ -303,11 +356,14 @@ class ScenarioService:
         return ScenarioRunView(
             scenario_run_id=run.scenario_run_id,
             status="cancelled" if cancelled else virtual_clock.status(run.clock, now),
+            data_mode="replay" if run.replay_id else "simulated",
             preset_id=run.preset_id,
+            replay_id=run.replay_id,
             config=run.public_config,
             virtual_now_ms=virtual_clock.now_ms(run.clock, now),
             horizon_ms=run.clock.horizon_ms,
             speed=run.clock.speed,
             revision=run.revision,
+            metric_period_s=run.metric_period_s,
             unavailable=run.unavailable,
         )

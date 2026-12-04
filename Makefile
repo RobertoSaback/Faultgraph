@@ -1,4 +1,4 @@
-.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down
+.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -68,3 +68,40 @@ up: ## Start the stack with Docker Compose
 
 down:
 	docker compose down
+
+# Real AWS lab (M8). Nothing below runs in CI or in `make check`, except terraform-check.
+# Every target that reaches AWS needs credentials of the dedicated lab account, and
+# aws-apply and aws-destroy refuse to run without an explicit CONFIRM.
+
+TF ?= $(shell command -v terraform 2>/dev/null || echo $(CURDIR)/.tools/terraform)
+LAB = infra/terraform/environments/lab
+LAB_ARGS = $(if $(AWS_PROFILE),--profile $(AWS_PROFILE),)
+
+terraform-check: ## Format and validate the Terraform. Needs no credentials and calls no AWS API
+	$(TF) fmt -check -recursive infra/terraform
+	$(TF) -chdir=$(LAB) init -backend=false -input=false >/dev/null
+	$(TF) -chdir=$(LAB) validate
+
+aws-plan: ## Write a plan for the lab to var/lab.tfplan and show it. Creates nothing
+	@mkdir -p var
+	$(TF) -chdir=$(LAB) init -input=false >/dev/null
+	$(TF) -chdir=$(LAB) plan -input=false -out=$(CURDIR)/var/lab.tfplan
+
+aws-apply: ## Apply the saved plan. Creates billable resources: CONFIRM=apply
+	@test "$(CONFIRM)" = "apply" || { echo "This creates resources in AWS. Read the plan, then: make aws-apply CONFIRM=apply"; exit 1; }
+	$(TF) -chdir=$(LAB) apply -input=false $(CURDIR)/var/lab.tfplan
+	$(MAKE) aws-outputs
+
+aws-outputs: ## Save what was deployed to var/lab-outputs.json (never committed)
+	@mkdir -p var
+	$(TF) -chdir=$(LAB) output -json > var/lab-outputs.json
+
+aws-smoke: ## Send a few synthetic orders to the lab: COUNT=20 INVALID=0
+	uv run --extra aws faultgraph lab $(LAB_ARGS) smoke --count $(or $(COUNT),20) --invalid $(or $(INVALID),0)
+
+aws-leftovers: ## List what still carries the project tag in the lab account
+	uv run --extra aws faultgraph lab $(LAB_ARGS) leftovers
+
+aws-destroy: ## Destroy the lab: CONFIRM=destroy
+	@test "$(CONFIRM)" = "destroy" || { echo "This destroys the lab. Export the Replay first, then: make aws-destroy CONFIRM=destroy"; exit 1; }
+	$(TF) -chdir=$(LAB) destroy -input=false

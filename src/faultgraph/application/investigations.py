@@ -9,6 +9,7 @@ from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import load_current_bundle
 from faultgraph.scenarios.config import ScenarioConfig
 from faultgraph.scenarios.presets import load_presets
+from faultgraph.scenarios.replay import load_replays
 from faultgraph.storage import db
 from faultgraph.wiring import build_investigator, build_searcher, load_embedder, load_reranker
 
@@ -39,7 +40,11 @@ class LocalInvestigations:
             logger.warning("no index bundle, documents are unavailable: %s", exc)
         self.index_version = bundle.manifest.index_version if bundle else None
         self._investigator = build_investigator(settings, bundle, searcher)
-        self._service = ScenarioService(settings, load_presets(settings.presets_dir))
+        self._service = ScenarioService(
+            settings,
+            load_presets(settings.presets_dir),
+            replays=load_replays(settings.replays_dir),
+        )
 
     def ask(
         self,

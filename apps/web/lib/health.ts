@@ -55,12 +55,12 @@ export function health(resource: string, metrics: string[], find: Lookup): Healt
     if (!invocations.length) return waiting;
     const finished = sum(invocations);
     const failed = sum(errors);
-    const text = `${failed} of ${finished} invocations failed in the last 30 s`;
+    const text = `${failed} of ${finished} invocations failed in the last three samples`;
     if (finished > 0 && failed / finished >= 0.5) {
       return { state: "failing", label: "Failing", reading: text };
     }
     if (failed > 0) return { state: "degraded", label: "Errors", reading: text };
-    return { state: "ok", label: "Healthy", reading: `${finished} invocations in the last 30 s` };
+    return { state: "ok", label: "Healthy", reading: `${finished} invocations in the last three samples` };
   }
 
   if (resource === "order-queue") {
@@ -83,5 +83,5 @@ export function health(resource: string, metrics: string[], find: Lookup): Healt
 
   const invocations = recent(find(resource, metrics[0]));
   if (!invocations.length) return waiting;
-  return { state: "ok", label: "Healthy", reading: `${sum(invocations)} requests in the last 30 s` };
+  return { state: "ok", label: "Healthy", reading: `${sum(invocations)} requests in the last three samples` };
 }

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "replay_id": "lab-worker-timeout",
+  "title": "Worker timeouts in the AWS lab",
+  "description": "A real recording from the AWS lab: a healthy worker, then a deployment after which every invocation is stopped by its timeout and orders end in the dead-letter queue.",
+  "origin": "aws",
+  "region": "us-east-2",
+  "captured_from": "2026-12-04T21:05:00+00:00",
+  "captured_to": "2026-12-04T21:26:00+00:00",
+  "exported_at": "2026-12-04T21:31:35+00:00",
+  "duration_s": 1260,
+  "metric_period_s": 60,
+  "event_count": 255,
+  "metric_point_count": 273,
+  "procedure": [
+    "Deployed the lab with worker v1: 10 s timeout, 0.2 s of work per order",
+    "Sent 30 orders through order-api, one every 2 s; the first two invocations of order-api timed out on a cold start",
+    "Deployed worker v2: 3 s timeout, 5 s of work per order, queue visibility timeout 20 s",
+    "Sent 24 orders through order-api, one every 5 s"
+  ],
+  "sanitisation": [
+    "names of deployed resources replaced by the Resource IDs of the corpus",
+    "ARNs replaced by the Resource ID they name, or removed",
+    "account ids, request ids, IP addresses and access keys removed",
+    "only allowlisted fields of structured log lines kept",
+    "platform lines (START, END, REPORT, INIT) dropped, except the timeout notice"
+  ],
+  "unavailable": {
+    "logs": [],
+    "deployments": false,
+    "metrics": []
+  },
+  "sha256": {
+    "events.jsonl": "8ebf6eb21916d4f4e9906255086d4c1a4d93b9d4eaff1e6bea6bee00e74c155c",
+    "metrics.jsonl": "a672295e41a38e0d5f0e9e6bd04e3cc7af50dd374982f3676d2483f70909fcc0"
+  }
+}

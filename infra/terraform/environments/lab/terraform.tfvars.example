@@ -1,0 +1,22 @@
+# Copy to terraform.tfvars (which is not committed) and fill in.
+account_id = "000000000000"
+region     = "us-east-2"
+owner      = "operator"
+expires_on = "2026-12-31"
+
+# A healthy worker.
+worker_version   = "v1"
+worker_timeout_s = 10
+work_seconds     = 0.2
+
+# To provoke timeouts, redeploy with for example:
+#   worker_version = "v2"
+#   worker_timeout_s = 3
+#   work_seconds = 5
+#   visibility_timeout_s = 20
+#
+# To provoke access-denied errors, redeploy with:
+#   worker_version = "v3"
+#   allow_table_write = false
+
+# budget_email = "you@example.com"

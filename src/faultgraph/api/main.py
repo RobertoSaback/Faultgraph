@@ -22,6 +22,7 @@ from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import load_current_bundle
 from faultgraph.retrieval.contracts import EmbeddingProvider, Reranker
 from faultgraph.scenarios.presets import load_presets
+from faultgraph.scenarios.replay import load_replays
 from faultgraph.storage import db
 from faultgraph.wiring import build_searcher, load_embedder, load_reranker
 
@@ -61,7 +62,11 @@ def create_app(
     app.state.settings = settings
     app.state.bundle = None
     app.state.searcher = None
-    app.state.scenarios = ScenarioService(settings, load_presets(settings.presets_dir))
+    app.state.scenarios = ScenarioService(
+        settings,
+        load_presets(settings.presets_dir),
+        replays=load_replays(settings.replays_dir),
+    )
     app.state.investigations = InvestigationService(
         settings,
         app.state.scenarios,

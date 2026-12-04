@@ -33,7 +33,7 @@ describe("health", () => {
     ]);
     const state = health("order-worker", WORKER, find);
     expect(state.state).toBe("failing");
-    expect(state.reading).toBe("6 of 12 invocations failed in the last 30 s");
+    expect(state.reading).toBe("6 of 12 invocations failed in the last three samples");
   });
 
   it("reports a few errors as degraded", () => {

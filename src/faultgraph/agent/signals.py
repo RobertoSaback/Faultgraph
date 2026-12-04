@@ -119,7 +119,10 @@ def derive_signals(evidence: Sequence[Evidence]) -> tuple[Signal, ...]:
             )
             break
 
-    visible = series(evidence, QUEUE, VISIBLE, "Sample")
+    # A simulation samples the queue; a replay of CloudWatch data holds each minute's maximum.
+    visible = series(evidence, QUEUE, VISIBLE, "Sample") or series(
+        evidence, QUEUE, VISIBLE, "Maximum"
+    )
     if visible is not None and len(_values(visible[1])) >= 3:
         values = _values(visible[1])
         growing = values[-1] - values[0] >= MIN_BACKLOG_GROWTH and values[-1] >= max(values) * 0.9
@@ -157,7 +160,9 @@ def derive_signals(evidence: Sequence[Evidence]) -> tuple[Signal, ...]:
             )
         )
 
-    age = series(evidence, QUEUE, "ApproximateAgeOfOldestMessage", "Sample")
+    age = series(evidence, QUEUE, "ApproximateAgeOfOldestMessage", "Sample") or series(
+        evidence, QUEUE, "ApproximateAgeOfOldestMessage", "Maximum"
+    )
     if age is not None and _values(age[1]) and _values(age[1])[-1] >= OLD_MESSAGE_SECONDS:
         signals.append(
             Signal(

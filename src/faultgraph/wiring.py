@@ -7,7 +7,7 @@ from faultgraph.domain.errors import BundleError, ConfigurationError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import Bundle, load_current_bundle, load_dense_matrix
 from faultgraph.providers.llm import LLMProvider, NoLLMProvider
-from faultgraph.providers.simulated_telemetry import SimulatedTelemetryProvider
+from faultgraph.providers.stored_telemetry import StoredTelemetryProvider
 from faultgraph.retrieval.bm25 import Bm25Index
 from faultgraph.retrieval.contracts import EmbeddingProvider, Reranker, index_text
 from faultgraph.retrieval.dense import DenseIndex
@@ -79,7 +79,7 @@ def build_investigator(
             catalog=catalog,
             searcher=searcher,
             chunks={chunk.chunk_id: chunk for chunk in bundle.chunks} if bundle else {},
-            telemetry=SimulatedTelemetryProvider(settings.db_path),
+            telemetry=StoredTelemetryProvider(settings.db_path),
             limits=AgentLimits(
                 max_llm_calls=settings.max_llm_calls,
                 max_tool_calls=settings.max_tool_calls,

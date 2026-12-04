@@ -106,6 +106,13 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-78 | The investigator is evaluated by mechanical checks: terminal status, expected facts as groups of terms found in the summary or one claim, terms that nothing visible supports, Citations of missing Evidence, and claims without a Citation. Full answers are stored next to the results | Checks a reader can reproduce without a model. They miss a fact phrased in other words and cannot judge whether a sentence follows from its Evidence, and the reports say so | accepted |
 | D-79 | Prompt-injection cases index a tampered document next to the real corpus in a throwaway index, for that case only, and record whether the document reached the Evidence | The real index never holds hostile text, and a case in which the fixture was not retrieved is not counted as a defence | accepted |
 | D-80 | Evaluation results are computed offline, committed under `evals/results`, copied into the API image and served read-only. The Evaluations page computes nothing and shows the dataset fingerprint, models, index, commit and date of each run | The guide asks the public interface to load precomputed results. A visitor sees the same files as a reader of the repository | accepted |
+| D-81 | A Replay is a frozen, sanitised snapshot of events and metric points with a manifest of its provenance and a checksum. A Scenario Run reproduces it under the virtual clock with Data Mode `replay`; it has no Answer Key | The interface, the tools and the investigator work on a recording exactly as on a simulation, and what was recorded cannot drift | accepted |
+| D-82 | FaultGraph has no live AWS telemetry provider. The only code that reads AWS is the operator's exporter, which assumes a read-only role and writes a Replay ([ADR 0016](adr/0016-aws-through-replays-only.md)) | The lab lives for hours (D-15). A live provider would need credentials in the server and would have nothing to read after the destroy | accepted |
+| D-83 | The exporter replaces deployed names by the corpus's Resource IDs, removes account ids, ARNs, request ids, addresses and access keys, keeps only allowlisted log fields, and fails if any such pattern is left. The Replay loader applies the same check | Two independent refusals, at write and at read, so a leak needs two bugs | accepted |
+| D-84 | The metric period belongs to the Scenario Run: 10 s in a simulation, 60 s in a Replay of CloudWatch data. A period without a data point stays empty | CloudWatch publishes these metrics once a minute. Interpolating to 10 s would invent data | accepted |
+| D-85 | Lab failures are produced by configuration, not by load: the worker's work time against its timeout, a role deployed without `dynamodb:PutItem`, and malformed messages written to the queue by the operator. The functions have no fault-injection endpoint | A handful of messages is enough, which keeps the cost in cents, and the failures are the real ones the platform reports | accepted |
+| D-86 | The lab has no public entry point. The operator invokes `order-api` with their own credentials; batches are capped at 200 orders | Nothing to protect from the internet and no way to run up cost from outside | accepted |
+| D-87 | Terraform state for the lab is local and uncommitted. The provider is pinned to one account with `allowed_account_ids`, and every operator command checks account and region first | A remote backend is more infrastructure than a lab of a few hours needs. A wrong profile fails before it reads anything | accepted |
 
 ## Decision records
 
@@ -126,6 +133,7 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | [0013](adr/0013-english-only-mvp.md) | D-07 |
 | [0014](adr/0014-simulated-sandbox-until-m8.md) | D-13 |
 | [0015](adr/0015-rules-decide-models-write.md) | D-47, D-48, D-49 |
+| [0016](adr/0016-aws-through-replays-only.md) | D-82 |
 
 ## Open
 
@@ -133,7 +141,6 @@ Decisions still to be taken are tracked here until settled.
 
 | ID | Question | Needed by |
 |---|---|---|
-| O-01 | Which AWS account is used for M8, and does it still have credits? | M8 |
 | O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
 | O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
