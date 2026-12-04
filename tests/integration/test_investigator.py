@@ -1,7 +1,8 @@
 import re
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -20,9 +21,12 @@ from faultgraph.domain.enums import ClaimKind, InvestigationStatus
 from faultgraph.domain.errors import LLMOutputError
 from faultgraph.domain.settings import Settings
 from faultgraph.ingestion.bundle import Bundle, build_bundle, load_current_bundle
+from faultgraph.lab.export import collect
+from faultgraph.lab.outputs import LabOutputs
 from faultgraph.providers.llm import LLMProvider, Message, NoLLMProvider
 from faultgraph.providers.stub import StubLLMProvider
 from faultgraph.scenarios.presets import load_presets
+from faultgraph.scenarios.replay import load_replays, write_replay
 from faultgraph.storage import db
 from faultgraph.wiring import build_investigator, build_searcher
 from tests.conftest import FakeReranker
@@ -405,3 +409,122 @@ async def test_an_unexpected_error_fails_the_investigation_without_a_draft(
     )
     assert answer.status is InvestigationStatus.FAILED and answer.claims == ()
     assert answer.limitations == ("internal error: RuntimeError",)
+
+
+class _LabMetrics:
+    """CloudWatch for a lab whose worker starts timing out in the fourth minute."""
+
+    def __init__(self, start: datetime) -> None:
+        self.start = start
+
+    def get_metric_data(self, **kwargs: Any) -> dict[str, Any]:
+        results = []
+        for query in kwargs["MetricDataQueries"]:
+            name = query["MetricStat"]["Metric"]["MetricName"]
+            stat = query["MetricStat"]["Stat"]
+            queue = query["MetricStat"]["Metric"]["Dimensions"][0]["Value"].endswith("queue")
+            values = []
+            for minute in range(10):
+                broken = minute >= 3
+                value = {
+                    "Invocations": 6.0,
+                    "Errors": 6.0 if broken else 0.0,
+                    "Duration": 3000.0 if broken else 210.0,
+                    "ConcurrentExecutions": 2.0,
+                    "NumberOfMessagesSent": 6.0,
+                    "NumberOfMessagesDeleted": 0.0 if broken else 6.0,
+                    "ApproximateNumberOfMessagesVisible": (
+                        max(0.0, (minute - 2) * 6.0) if queue else 0.0
+                    ),
+                    "ApproximateNumberOfMessagesNotVisible": 2.0 if broken else 0.0,
+                    "ApproximateAgeOfOldestMessage": max(0.0, (minute - 2) * 60.0),
+                }[name]
+                values.append(value if stat != "Average" or not broken else 3000.0)
+            stamps = [self.start + timedelta(minutes=m) for m in range(10)]
+            results.append({"Id": query["Id"], "Timestamps": stamps, "Values": values})
+        return {"MetricDataResults": results}
+
+
+class _LabLogs:
+    def __init__(self, start: datetime) -> None:
+        self.base = int(start.timestamp() * 1000)
+
+    def filter_log_events(self, **kwargs: Any) -> dict[str, Any]:
+        if kwargs["logGroupName"].endswith("order-api"):
+            return {"events": []}
+        events = []
+        for second in range(190, 600, 10):
+            line = (
+                "2026-11-20T10:00:00Z 0f8fad5b-d9cb-469f-a165-70867728950e "
+                "Task timed out after 3.00 seconds"
+            )
+            events.append({"timestamp": self.base + second * 1000, "message": line})
+        return {"events": events}
+
+
+class _LabFunctions:
+    def __init__(self, modified: datetime) -> None:
+        self.modified = modified
+
+    def get_function_configuration(self, **kwargs: Any) -> dict[str, Any]:
+        return {
+            "LastModified": self.modified.strftime("%Y-%m-%dT%H:%M:%S.000+0000"),
+            "Environment": {"Variables": {"WORKER_VERSION": "v2"}},
+        }
+
+
+async def test_an_exported_lab_window_is_investigated_as_a_replay(
+    settings: Settings, bundle: Bundle, tmp_path: Path
+) -> None:
+    start = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)
+    outputs = LabOutputs(
+        account_id="123456789012",
+        region="us-east-1",
+        worker_version="v2",
+        api_function="faultgraph-lab-order-api",
+        worker_function="faultgraph-lab-order-worker",
+        api_log_group="/aws/lambda/faultgraph-lab-order-api",
+        worker_log_group="/aws/lambda/faultgraph-lab-order-worker",
+        order_queue_name="faultgraph-lab-order-queue",
+        order_queue_url="https://sqs.example/queue",
+        order_dlq_name="faultgraph-lab-order-dlq",
+        orders_table="faultgraph-lab-orders",
+        reports_bucket="faultgraph-lab-reports-1",
+        telemetry_role_arn="arn:aws:iam::123456789012:role/faultgraph-lab-telemetry",
+    )
+    replay = collect(
+        _LabMetrics(start),
+        _LabLogs(start),
+        _LabFunctions(start + timedelta(seconds=170)),
+        outputs,
+        start,
+        start + timedelta(minutes=10),
+        "lab-worker-timeout",
+        "Worker timeouts",
+        "A test recording shaped like a CloudWatch export.",
+    )
+    write_replay(replay, tmp_path / "replays")
+
+    clock = FakeTime()
+    service = ScenarioService(
+        settings,
+        load_presets(settings.presets_dir),
+        clock,
+        replays=load_replays(tmp_path / "replays"),
+    )
+    _, session = service.create_session()
+    run = service.create_replay_run(session, "lab-worker-timeout")
+    clock.ms += 60_000  # ten virtual minutes at 10x
+    context, as_of = service.observation_scope(session, run.scenario_run_id)
+    investigator = build_investigator(
+        settings, bundle, build_searcher(bundle, None, FakeReranker()), NoLLMProvider()
+    )
+    answer = await investigator.investigate(
+        InvestigationRequest(question=WHY, as_of=as_of, context=context)
+    )
+
+    assert answer.data_mode == "replay"
+    assert answer.status is InvestigationStatus.ANSWERED
+    text = answer.summary + " ".join(claim.text for claim in answer.claims)
+    assert "TASK_TIMEOUT" in text
+    assert all(e.origin == "replay" for e in answer.evidence if e.resource_id)

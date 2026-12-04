@@ -26,6 +26,11 @@ models = [
     "torch>=2.6",
 ]
 
+# Operator tools for the real AWS lab. Not needed to run or test FaultGraph.
+aws = [
+    "boto3>=1.40",
+]
+
 [project.scripts]
 faultgraph = "faultgraph.cli:main"
 
@@ -65,7 +70,7 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
 [[tool.mypy.overrides]]
-module = ["bm25s.*", "sentence_transformers.*"]
+module = ["bm25s.*", "sentence_transformers.*", "boto3.*"]
 ignore_missing_imports = true
 
 # CPU-only PyTorch: the default wheels pull several gigabytes of GPU libraries.

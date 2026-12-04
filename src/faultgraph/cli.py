@@ -35,6 +35,25 @@ def main() -> None:
     ask.add_argument("--json", action="store_true", help="print the full answer as JSON")
     commands.add_parser("worker", help="run queued investigations")
     commands.add_parser("openapi", help="print the OpenAPI schema of the API")
+    lab = commands.add_parser("lab", help="operator tools for the real AWS lab")
+    lab.add_argument("--outputs", type=Path, default=Path("var/lab-outputs.json"))
+    lab.add_argument("--profile", default=None, help="AWS profile of the lab account")
+    lab_commands = lab.add_subparsers(dest="lab_command", required=True)
+    lab_commands.add_parser("whoami", help="check that the credentials are the lab's")
+    smoke = lab_commands.add_parser("smoke", help="send a few synthetic orders")
+    smoke.add_argument("--count", type=int, default=20)
+    smoke.add_argument("--invalid", type=int, default=0, help="malformed messages to enqueue")
+    smoke.add_argument("--interval", type=float, default=1.0, help="seconds between orders")
+    smoke.add_argument("--batch", default=None, help="label used in the order identifiers")
+    export = lab_commands.add_parser("export", help="export a window as a sanitised Replay")
+    export.add_argument("--start", required=True, help="ISO time, with offset")
+    export.add_argument("--end", required=True, help="ISO time, with offset")
+    export.add_argument("--replay-id", required=True)
+    export.add_argument("--title", required=True)
+    export.add_argument("--description", required=True)
+    export.add_argument("--step", action="append", default=[], help="what was done; repeatable")
+    export.add_argument("--no-assume", action="store_true", help="do not assume the telemetry role")
+    lab_commands.add_parser("leftovers", help="list what still carries the project tag")
     serve = commands.add_parser("serve", help="run the API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -166,6 +185,10 @@ def main() -> None:
         )
         print(render_agent_report(agent_report))
         print(f"written to {out}")
+    elif args.command == "lab":
+        from faultgraph.lab.commands import run
+
+        run(args, settings)
     else:
         uvicorn.run(
             "faultgraph.api.main:create_app",

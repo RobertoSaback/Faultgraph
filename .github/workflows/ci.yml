@@ -26,6 +26,19 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest -q
 
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+      # Static checks only: no credentials, no backend, no AWS call.
+      - run: terraform fmt -check -recursive infra/terraform
+      - run: terraform -chdir=infra/terraform/environments/lab init -backend=false -input=false
+      - run: terraform -chdir=infra/terraform/environments/lab validate
+
   web:
     runs-on: ubuntu-latest
     defaults:

@@ -15,12 +15,12 @@ type Strip = { title: string; note: string; lines: Line[] };
 const STRIPS: Strip[] = [
   {
     title: "Orders arriving",
-    note: "per 10 s",
+    note: "per period",
     lines: [{ resource: "order-api", metric: "Invocations", name: "accepted" }],
   },
   {
     title: "Worker invocations",
-    note: "per 10 s",
+    note: "per period",
     lines: [
       { resource: "order-worker", metric: "Invocations", name: "finished" },
       { resource: "order-worker", metric: "Errors", name: "failed", alarm: true },
@@ -159,7 +159,7 @@ export function Strips() {
             >
               <div className="py-1.5 pr-3">
                 <p className="leading-tight font-medium">{strip.title}</p>
-                <p className="text-[12px] leading-tight text-dim">{strip.note}</p>
+                <p className="text-[12px] leading-tight text-dim">{strip.note === "per period" ? `per ${run.metric_period_s} s` : strip.note}</p>
                 <p className="numeric mt-0.5 text-[13px]">
                   {withheld
                     ? "Unavailable"
@@ -250,7 +250,7 @@ export function Strips() {
 
       <details className="mt-2">
         <summary className="cursor-pointer text-clock underline underline-offset-2">
-          Show the last two minutes as a table
+          Show the last 12 samples as a table
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="numeric w-full min-w-[640px] text-left text-[13px]">

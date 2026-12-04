@@ -16,6 +16,7 @@ FORBIDDEN = {
     "ingestion": {"fastapi", "langgraph", "uvicorn", "boto3"},
     "application": {"fastapi", "langgraph", "uvicorn"},
     "agent": {"fastapi", "uvicorn", "sqlite3", "boto3", "httpx"},
+    "lab": {"fastapi", "langgraph", "uvicorn", "sqlite3"},
 }
 ALLOWED_INTERNAL = {
     "domain": {"domain"},
@@ -34,6 +35,8 @@ ALLOWED_INTERNAL = {
     },
     # No `scenarios` and no `storage`: the Answer Key is out of the investigator's reach.
     "agent": {"domain", "agent", "retrieval", "providers"},
+    # The lab tools read AWS and write a Replay. They touch no session, run or answer.
+    "lab": {"domain", "scenarios", "lab"},
 }
 
 

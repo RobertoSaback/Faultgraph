@@ -27,7 +27,6 @@ import { stageLine, TERMINAL } from "@/lib/stages";
 
 const RUN_KEY = "faultgraph.run";
 const POLL_MS = 1000;
-const PERIOD_MS = 10_000;
 
 type Sandbox = {
   /** `loading` until the first answer from the API; `down` if it never came. */
@@ -248,7 +247,7 @@ export function AppState({ children }: { children: ReactNode }) {
   }, [runId, running]);
 
   // Metrics arrive once per period, so they are fetched once per period.
-  const period = run ? Math.floor(run.virtual_now_ms / PERIOD_MS) : -1;
+  const period = run ? Math.floor(run.virtual_now_ms / (run.metric_period_s * 1000)) : -1;
   useEffect(() => {
     if (!runId) return;
     let stale = false;

@@ -36,3 +36,9 @@ var/
 .idea/
 .vscode/
 .DS_Store
+
+# Terraform build output and local variables
+.build/
+terraform.tfvars
+.terraform.lock.hcl.bak
+.tools/

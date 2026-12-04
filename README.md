@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M7 (evaluation). The whole flow works in a browser, and retrieval and the investigator are measured on a holdout set written independently of the system. [The results](evals/results/README.md) include what failed.
+**Status:** milestone M8 (real AWS), in progress. The whole flow works in a browser on simulated data, and retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed. A real AWS lab and the tools that export it as a Replay are written and tested, but **the lab has not been deployed and no real incident has been captured yet**.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -26,7 +26,7 @@ make up      # http://127.0.0.1:3000
 make down
 ```
 
-Nothing here calls AWS or any paid service. The first run downloads two small open models from Hugging Face. The Docker image carries no models yet, so search inside it is lexical-only and says so.
+Nothing here calls AWS or any paid service. The only code that does is the operator tooling under `make aws-*`, which is never run by these commands. The first run downloads two small open models from Hugging Face. The Docker image carries no models yet, so search inside it is lexical-only and says so.
 
 ## Interface
 
@@ -83,6 +83,19 @@ curl -b jar localhost:8000/api/v1/scenarios/runs/<scenario_run_id>/events
 - What was injected (the Answer Key and, for a Preset, its configuration) is stored in a separate table and is not returned by any route.
 
 The model is one order per message and one message per invocation on a Standard queue with a redrive policy. It does not model batching, cold starts, throttling or event source scaling.
+
+## Replays and the AWS lab
+
+A Replay is a frozen recording of telemetry. A Scenario Run can reproduce one under the same clock as a simulation (`{"replay_id": "..."}` instead of `preset_id`); its Evidence is labelled as replayed, its metrics keep the period they were recorded at, and it has no Answer Key. Replays live in `data/replays`, and each carries a manifest with where and when it was captured, what was done, what was removed, and a checksum. A Replay that fails its checksum or still holds an account id, an ARN, a request id or an address is refused when the API starts.
+
+The recording is meant to come from [the AWS lab](infra/README.md): two Lambda functions, two queues, a table and a bucket, described in Terraform, deployed once to a dedicated account, exercised with a few dozen synthetic orders and destroyed. FaultGraph has no live connection to AWS; the investigator only ever sees the exported Replay ([ADR 0016](docs/adr/0016-aws-through-replays-only.md)).
+
+```bash
+make terraform-check   # format and validate; no credentials, no AWS call
+make aws-plan          # needs credentials of the lab account; creates nothing
+```
+
+As of this milestone the lab has not been applied, so `data/replays` is empty and this path is covered by tests only.
 
 ## Investigator
 
@@ -167,11 +180,13 @@ What they say:
 | `src/faultgraph/scenarios` | Discrete-event engine, virtual clock, Presets and topology. Pure: no I/O besides reading preset files. |
 | `src/faultgraph/agent` | The investigator: graph, planner, tools, Signals, Quality Gate and verification. |
 | `src/faultgraph/application` | Use cases: sessions, Scenario Runs, Investigations as jobs and the worker. |
-| `src/faultgraph/providers` | Telemetry and LLM interfaces, the simulated telemetry provider, and the Ollama and stub models. |
+| `src/faultgraph/providers` | Telemetry and LLM interfaces, the stored telemetry provider (simulations and Replays), and the Ollama and stub models. |
+| `src/faultgraph/lab` | Operator tools for the AWS lab: account check, synthetic orders, the Replay exporter and its sanitiser. |
 | `src/faultgraph/storage` | SQLite connection, SQL migrations, and the Scenario Run and Investigation stores. |
 | `src/faultgraph/api` | FastAPI application. |
 | `apps/web` | Next.js frontend: pages in `app`, shared state and components in `components`, API client and generated types in `lib`, browser tests in `e2e`. |
 | `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
+| `infra` | The AWS lab: Terraform, the code of its two Lambda functions and [how to run it](infra/README.md). |
 | `evals/datasets` | Development, holdout and security sets: retrieval queries with relevance judgments, and investigator cases. |
 | `evals/fixtures` | Documents indexed only for a test case, such as a runbook that carries a prompt injection. |
 | `evals/results` | Measured results, with the index version and commit they came from. |
@@ -190,8 +205,8 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M4 | Investigator | Done |
 | M5 | API and jobs | Done |
 | M6 | Interface | Done |
-| M7 | Evaluation | In review |
-| M8 | Real AWS | Not started |
+| M7 | Evaluation | Done |
+| M8 | Real AWS | In review: lab written, not yet deployed |
 | M9 | Public demo | Not started |
 
 ## License

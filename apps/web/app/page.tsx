@@ -31,7 +31,7 @@ export default function OverviewPage() {
         </h2>
         <p className="mb-3 text-[13px] text-dim">
           {topology ? `From the ${topology.source}. ` : ""}
-          States come from the metrics of the last 30 seconds. Select a resource to filter the
+          States come from the last three samples of each metric. Select a resource to filter the
           events below.
         </p>
         <TopologyMap />
