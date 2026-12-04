@@ -1,4 +1,4 @@
-.PHONY: setup dev api worker web migrate index index-dense eval eval-agent lint typecheck test check build up down
+.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent lint typecheck test check build up down
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -28,6 +28,13 @@ worker: ## Run queued investigations. Set FAULTGRAPH_LLM_PROVIDER=ollama to use 
 web:
 	pnpm --dir apps/web dev
 
+api-types: ## Regenerate the frontend's types from the API's OpenAPI schema
+	uv run faultgraph openapi > apps/web/lib/openapi.json
+	pnpm --dir apps/web api-types
+
+e2e: ## Browser tests against a running stack (make dev or make up); needs Chrome installed
+	pnpm --dir apps/web e2e
+
 migrate: ## Apply pending database migrations
 	uv run faultgraph migrate
 
@@ -42,6 +49,7 @@ typecheck:
 
 test:
 	uv run pytest -q
+	pnpm --dir apps/web test
 
 check: lint typecheck test ## Everything CI runs, except the builds
 

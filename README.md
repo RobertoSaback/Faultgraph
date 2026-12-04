@@ -4,7 +4,9 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M5 (API and jobs). Investigations are queued over HTTP, run by a worker under a lease, streamed as events and bounded by quotas. The interface is still the placeholder shell.
+**Status:** milestone M6 (interface). The whole flow works in a browser: run an incident, watch its telemetry, ask the investigator, open the evidence, inspect the trace and the retrieval ranking.
+
+![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
 ## Run it locally
 
@@ -14,6 +16,7 @@ Requires [uv](https://docs.astral.sh/uv/), Node 24 with pnpm, and optionally Doc
 make setup   # install dependencies, including local models (CPU-only PyTorch)
 make dev     # build the index, then API on :8000, a worker and frontend on :3000
 make check   # lint, type checks and tests
+make e2e     # browser tests against the running stack (needs Chrome)
 ```
 
 With Docker instead:
@@ -24,6 +27,21 @@ make down
 ```
 
 Nothing here calls AWS or any paid service. The first run downloads two small open models from Hugging Face. The Docker image carries no models yet, so search inside it is lexical-only and says so.
+
+## Interface
+
+Open http://127.0.0.1:3000 after `make dev` or `make up`.
+
+- **Overview**: the order backend as a diagram, every metric on one time axis, and the event feed. The state of each resource is computed from its last three samples. The part of the run the clock has not reached, and telemetry a run withholds, is hatched instead of drawn as zero.
+- **Scenario Lab**: the four Presets and a builder for a custom incident, with the limits the API declares.
+- **Investigator**: a panel that stays open across pages. It shows each step as it is decided, then the answer with numbered Citations. A Citation opens the Evidence as it was given to the investigator.
+- **Retrieval Lab**: one query, with the BM25, dense, fused and final rankings side by side and the time each stage took.
+- **Agent Traces**: the decisions, tool calls and Quality Gate checks of each Investigation.
+- **Knowledge Base**: the indexed Sources and their Chunks.
+
+The clock controls (pause, speed, skip, reset) sit in the header of every page. The interface follows the system's light or dark setting and works on a phone.
+
+Not built yet: Incidents, Evaluations, FinOps and Settings pages, follow-up questions within a conversation, and interface actions requested by the agent. In Docker the worker has no models, so answers there are assembled from computed facts and say so.
 
 ## Corpus
 
@@ -131,7 +149,7 @@ What this does not show:
 | `src/faultgraph/providers` | Telemetry and LLM interfaces, the simulated telemetry provider, and the Ollama and stub models. |
 | `src/faultgraph/storage` | SQLite connection, SQL migrations, and the Scenario Run and Investigation stores. |
 | `src/faultgraph/api` | FastAPI application. |
-| `apps/web` | Next.js frontend. |
+| `apps/web` | Next.js frontend: pages in `app`, shared state and components in `components`, API client and generated types in `lib`, browser tests in `e2e`. |
 | `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
 | `evals/datasets` | Retrieval queries with relevance judgments, and investigator cases. |
 | `evals/results` | Measured results, with the index version and commit they came from. |
@@ -148,8 +166,8 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M2 | Hybrid retrieval | Done |
 | M3 | Simulated Cloud Sandbox | Done |
 | M4 | Investigator | Done |
-| M5 | API and jobs | In review |
-| M6 | Interface | Not started |
+| M5 | API and jobs | Done |
+| M6 | Interface | In review |
 | M7 | Evaluation | Not started |
 | M8 | Real AWS | Not started |
 | M9 | Public demo | Not started |

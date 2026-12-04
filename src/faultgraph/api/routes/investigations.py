@@ -1,12 +1,13 @@
 import asyncio
 import json
 from collections.abc import AsyncIterator
-from typing import Annotated, Any
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from faultgraph.agent.schemas import Answer, GateDecision, TraceStep, Usage
 from faultgraph.api.deps import Session
 from faultgraph.application.investigation_jobs import InvestigationService, public_answer
 from faultgraph.domain.errors import (
@@ -15,6 +16,7 @@ from faultgraph.domain.errors import (
     QuotaExceededError,
     SaturatedError,
 )
+from faultgraph.domain.models import Evidence
 from faultgraph.storage.investigation_store import InvestigationEvent, InvestigationRow
 
 router = APIRouter(prefix="/investigations", tags=["investigations"])
@@ -52,7 +54,15 @@ class InvestigationView(BaseModel):
     finished_at_ms: int | None
     status_url: str
     events_url: str
-    answer: dict[str, Any] | None = None
+    answer: Answer | None = None
+
+
+class TraceView(BaseModel):
+    investigation_id: str
+    status: str
+    trace: tuple[TraceStep, ...]
+    gate: GateDecision | None
+    usage: Usage | None
 
 
 class EventsView(BaseModel):
@@ -78,7 +88,9 @@ def _view(row: InvestigationRow, with_answer: bool = True) -> InvestigationView:
         finished_at_ms=row.finished_at_wall_ms,
         status_url=base,
         events_url=f"{base}/events/stream",
-        answer=public_answer(row) if with_answer else None,
+        answer=Answer.model_validate(public_answer(row))
+        if with_answer and row.result is not None
+        else None,
     )
 
 
@@ -123,28 +135,30 @@ def get_investigation(
 
 
 @router.get("/{investigation_id}/trace")
-def get_trace(investigation_id: str, service: Service, session: Session) -> dict[str, Any]:
+def get_trace(investigation_id: str, service: Service, session: Session) -> TraceView:
     """The decisions of each step. Never model reasoning, prompts or private data."""
     try:
         row = service.get(session, investigation_id)
     except NotFoundError as exc:
         raise _translate(exc) from exc
     result = row.result or {}
-    return {
-        "investigation_id": row.investigation_id,
-        "status": row.status.value,
-        "trace": result.get("trace", []),
-        "gate": result.get("gate"),
-        "usage": result.get("usage"),
-    }
+    return TraceView.model_validate(
+        {
+            "investigation_id": row.investigation_id,
+            "status": row.status.value,
+            "trace": result.get("trace", []),
+            "gate": result.get("gate"),
+            "usage": result.get("usage"),
+        }
+    )
 
 
 @router.get("/{investigation_id}/evidence/{evidence_id}")
 def get_evidence(
     investigation_id: str, evidence_id: str, service: Service, session: Session
-) -> dict[str, Any]:
+) -> Evidence:
     try:
-        return service.evidence(session, investigation_id, evidence_id)
+        return Evidence.model_validate(service.evidence(session, investigation_id, evidence_id))
     except NotFoundError as exc:
         raise _translate(exc) from exc
 
