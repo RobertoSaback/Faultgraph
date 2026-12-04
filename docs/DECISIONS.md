@@ -118,6 +118,9 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-90 | In the `public-demo` Profile every allowed origin must be `https`, and the configuration is refused otherwise | The session cookie is `Secure` there. A demo configured with the local defaults would start and then fail for every visitor | accepted |
 | D-91 | In the demo stack only the proxy publishes ports, the proxy sends `/api/*` straight to the API, and the application containers run with a read-only filesystem, no capabilities and memory, CPU and process limits | The guide's hosting rules. Going through the frontend's rewrite would put a second buffer in front of server-sent events | accepted |
 | D-92 | The demo's database is disposable: no backup, and resetting the stack deletes it | It holds anonymous sessions of at most an hour and their runs. Nothing in it is worth restoring | accepted |
+| D-93 | The demo is served at `faultgraph.robertosaback.dev`, a subdomain of a domain already owned, with DNS at Cloudflare (settles O-02, confirms D-27) | No new domain to buy. `.dev` is HTTPS-only, which the stack already is | accepted |
+| D-94 | The demo host is a Hostinger KVM 2 VPS (2 vCPU, 8 GB), shared with other personal services, each in its own Compose project with resource limits (settles O-14, replaces the 4 GB of D-26) | US$8.79 a month on a 24-month term and US$14.99 on renewal, inside the US$15 cap. Cloudflare sells no virtual machines, and its Containers would need the stack reworked into one image behind a Worker | accepted |
+| D-95 | The demo is first published without a language model; answers are assembled from computed facts and say so | A local model needs about 4 GB and minutes per answer. A hosted API waits for a key and a budget (O-03 stays open) | accepted |
 
 ## Decision records
 
@@ -146,9 +149,7 @@ Decisions still to be taken are tracked here until settled.
 
 | ID | Question | Needed by |
 |---|---|---|
-| O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
 | O-03 | Which inference API and model serve the public demo? The stack measured in M9 has none and answers from computed facts. A local `qwen3:4b` needs about 4 GB more RAM and two minutes per answer; a hosted API needs a key, a budget and a provider that does not exist in the code yet | Before the demo is published |
-| O-14 | Which host runs the demo? D-26 says a VPS of about 4 GB outside AWS; the measured floor without a model is 2 GB. No host has been chosen or priced | Before the demo is published |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
 | O-08 | Verification checks Citations and numbers, not whether a sentence follows from its Evidence. M7 measured only what substring checks can see (D-78). Does a model judge catch a sentence that misreads its Evidence reliably enough to be reported? | Before M9 |
 | O-10 | The rerank score does not separate unanswerable from answerable queries on the holdout (D-75). What signal does: the score gap to the next candidates, agreement between BM25 and dense, or a model's answerability judgment? | Before M9 |
