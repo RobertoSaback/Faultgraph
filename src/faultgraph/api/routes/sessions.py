@@ -33,8 +33,17 @@ def _body(request: Request, session: SessionRow) -> SessionResponse:
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
 def create_session(request: Request, response: Response, service: Service) -> SessionResponse:
-    """Start an anonymous session. The token lives only in an HttpOnly cookie."""
+    """Start an anonymous session, or return the one the cookie already names.
+
+    The token lives only in an HttpOnly cookie. A page can call this on every load:
+    a visitor who has a session keeps it.
+    """
     settings = request.app.state.settings
+    current = request.cookies.get(SESSION_COOKIE)
+    existing = service.resolve_session(current) if current else None
+    if existing is not None:
+        response.status_code = status.HTTP_200_OK
+        return _body(request, existing)
     token, session = service.create_session()
     response.set_cookie(
         SESSION_COOKIE,

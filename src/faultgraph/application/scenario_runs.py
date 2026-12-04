@@ -215,6 +215,44 @@ class ScenarioService:
             conn.close()
         return view, events
 
+    def latest_events(
+        self,
+        session: SessionRow,
+        run_id: str,
+        count: int,
+        severities: tuple[str, ...] = (),
+        resource_id: str | None = None,
+    ) -> tuple[ScenarioRunView, list[ObservableEvent]]:
+        """The most recent visible events, oldest first."""
+        run = self._load(session, run_id)
+        view = self._view(run, self._now())
+        conn = db.connect(self._settings.db_path)
+        try:
+            events = scenario_store.list_events(
+                conn,
+                run_id,
+                view.virtual_now_ms,
+                limit=count,
+                resource_id=resource_id,
+                newest_first=True,
+                severities=severities,
+            )
+        finally:
+            conn.close()
+        return view, events[::-1]
+
+    def all_metrics(
+        self, session: SessionRow, run_id: str
+    ) -> tuple[ScenarioRunView, list[MetricPoint]]:
+        run = self._load(session, run_id)
+        view = self._view(run, self._now())
+        conn = db.connect(self._settings.db_path)
+        try:
+            points = scenario_store.list_all_metric_points(conn, run_id, view.virtual_now_ms)
+        finally:
+            conn.close()
+        return view, points
+
     def metrics(
         self, session: SessionRow, run_id: str, resource_id: str, metric: str
     ) -> tuple[ScenarioRunView, list[MetricPoint]]:

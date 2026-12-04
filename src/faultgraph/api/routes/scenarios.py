@@ -1,5 +1,5 @@
 from dataclasses import asdict
-from typing import Annotated, Any, Self
+from typing import Annotated, Any, Literal, Self
 
 from fastapi import APIRouter, HTTPException, Query, status
 from pydantic import BaseModel, Field, model_validator
@@ -9,6 +9,7 @@ from faultgraph.application.scenario_runs import ControlAction, ScenarioRunView
 from faultgraph.domain.errors import ConflictError, NotFoundError, QuotaExceededError
 from faultgraph.scenarios.clock import ALLOWED_SPEEDS
 from faultgraph.scenarios.config import ScenarioConfig
+from faultgraph.scenarios.engine import METRIC_PERIOD_S
 from faultgraph.scenarios.topology import EDGES, RESOURCE_IDS, RESOURCES, Resource
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
@@ -47,10 +48,36 @@ class ControlBody(BaseModel):
     advance_ms: int | None = Field(default=None, ge=1, le=600_000)
 
 
+class EventView(BaseModel):
+    seq: int
+    virtual_offset_ms: int
+    event_type: str
+    resource_id: str
+    channel: str
+    severity: str
+    correlation_id: str | None
+    payload: dict[str, Any]
+
+
 class EventsResponse(BaseModel):
     run: ScenarioRunView
-    events: tuple[dict[str, Any], ...]
+    events: tuple[EventView, ...]
     next_after_seq: int
+
+
+class Series(BaseModel):
+    resource_id: str
+    metric: str
+    statistic: str
+    unit: str
+    # (virtual offset in ms, value). A null value means no sample, which is not zero.
+    points: tuple[tuple[int, float | None], ...]
+
+
+class SeriesResponse(BaseModel):
+    run: ScenarioRunView
+    period_s: int
+    series: tuple[Series, ...]
 
 
 class MetricsResponse(BaseModel):
@@ -128,15 +155,45 @@ def list_events(
     session: Session,
     after_seq: Annotated[int, Query(ge=-1)] = -1,
     limit: Annotated[int, Query(ge=1, le=500)] = 200,
+    latest: Annotated[int | None, Query(ge=1, le=200)] = None,
+    severity: Annotated[list[Literal["info", "warning", "error"]] | None, Query()] = None,
+    resource_id: Annotated[str | None, Query(max_length=64)] = None,
 ) -> EventsResponse:
+    """Page forward with `after_seq`, or ask for the `latest` N, optionally filtered."""
     try:
-        view, events = service.events(session, run_id, after_seq, limit)
+        if latest is not None:
+            view, events = service.latest_events(
+                session, run_id, latest, tuple(severity or ()), resource_id
+            )
+        else:
+            view, events = service.events(session, run_id, after_seq, limit)
     except NotFoundError as exc:
         raise _translate(exc) from exc
     return EventsResponse(
         run=view,
-        events=tuple(asdict(event) for event in events),
+        events=tuple(EventView.model_validate(asdict(event)) for event in events),
         next_after_seq=events[-1].seq if events else after_seq,
+    )
+
+
+@router.get("/runs/{run_id}/series")
+def list_series(run_id: str, service: Service, session: Session) -> SeriesResponse:
+    """Every metric of the run up to its clock, in one response."""
+    try:
+        view, points = service.all_metrics(session, run_id)
+    except NotFoundError as exc:
+        raise _translate(exc) from exc
+    grouped: dict[tuple[str, str, str, str], list[tuple[int, float | None]]] = {}
+    for point in points:
+        key = (point.resource_id, point.metric, point.statistic, point.unit)
+        grouped.setdefault(key, []).append((point.virtual_offset_ms, point.value))
+    return SeriesResponse(
+        run=view,
+        period_s=METRIC_PERIOD_S,
+        series=tuple(
+            Series(resource_id=r, metric=m, statistic=s, unit=u, points=tuple(values))
+            for (r, m, s, u), values in grouped.items()
+        ),
     )
 
 

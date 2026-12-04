@@ -13,6 +13,8 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
+apps/web/e2e/.output/
+test-results/
 next-env.d.ts
 
 # Runtime data and secrets

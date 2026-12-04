@@ -28,6 +28,7 @@ def main() -> None:
     ask.add_argument("--at", type=int, default=180, help="virtual seconds into the run")
     ask.add_argument("--json", action="store_true", help="print the full answer as JSON")
     commands.add_parser("worker", help="run queued investigations")
+    commands.add_parser("openapi", help="print the OpenAPI schema of the API")
     serve = commands.add_parser("serve", help="run the API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
@@ -90,6 +91,12 @@ def main() -> None:
 
         answer = LocalInvestigations(settings).ask(args.question, args.preset, args.at)
         print(answer.model_dump_json(indent=2) if args.json else render_answer(answer))
+    elif args.command == "openapi":
+        import json
+
+        from faultgraph.api.main import create_app
+
+        print(json.dumps(create_app(Settings(_env_file=None)).openapi(), indent=2, sort_keys=True))
     elif args.command == "worker":
         import asyncio
         import logging

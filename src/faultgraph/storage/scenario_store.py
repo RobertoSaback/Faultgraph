@@ -204,6 +204,7 @@ def list_events(
     resource_id: str | None = None,
     channel: str | None = None,
     newest_first: bool = False,
+    severities: tuple[str, ...] = (),
 ) -> list[ObservableEvent]:
     """Events at or before the virtual clock. Nothing from the future is ever returned."""
     clauses = ["scenario_run_id = ?", "virtual_offset_ms <= ?", "seq > ?"]
@@ -214,6 +215,9 @@ def list_events(
     if channel is not None:
         clauses.append("channel = ?")
         params.append(channel)
+    if severities:
+        clauses.append(f"severity IN ({', '.join('?' for _ in severities)})")
+        params.extend(severities)
     order = "DESC" if newest_first else "ASC"
     rows = conn.execute(
         "SELECT seq, virtual_offset_ms, event_type, resource_id, channel, severity,"
@@ -261,6 +265,30 @@ def list_metric_points(
         f" FROM metric_points WHERE {' AND '.join(clauses)}"
         " ORDER BY statistic, virtual_offset_ms",
         params,
+    ).fetchall()
+    return [
+        MetricPoint(
+            virtual_offset_ms=row["virtual_offset_ms"],
+            resource_id=row["resource_id"],
+            metric=row["metric"],
+            statistic=row["statistic"],
+            unit=row["unit"],
+            value=row["value"],
+            sample_count=row["sample_count"],
+        )
+        for row in rows
+    ]
+
+
+def list_all_metric_points(
+    conn: sqlite3.Connection, run_id: str, visible_until_ms: int
+) -> list[MetricPoint]:
+    """Every visible point of every metric, ordered so that each series is contiguous."""
+    rows = conn.execute(
+        "SELECT virtual_offset_ms, resource_id, metric, statistic, unit, value, sample_count"
+        " FROM metric_points WHERE scenario_run_id = ? AND virtual_offset_ms <= ?"
+        " ORDER BY resource_id, metric, statistic, virtual_offset_ms",
+        (run_id, visible_until_ms),
     ).fetchall()
     return [
         MetricPoint(

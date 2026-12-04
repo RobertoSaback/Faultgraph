@@ -75,6 +75,18 @@ def test_the_four_starting_presets_load_and_hide_their_configuration(app_client:
     assert "worker_timeout_s" in body["config_schema"]["properties"]
 
 
+def test_opening_a_session_twice_keeps_the_first(app_client: AppClient) -> None:
+    app, _ = app_client
+    visitor = _visitor(app)
+    again = visitor.post(f"{API}/sessions")
+    assert again.status_code == 200 and "set-cookie" not in again.headers
+    conn = db.connect(app.state.settings.db_path)
+    assert conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 1
+    conn.close()
+    stale = TestClient(app, cookies={"fg_session": "not-a-session"})
+    assert stale.post(f"{API}/sessions").status_code == 201
+
+
 def test_scenario_routes_need_a_session(app_client: AppClient) -> None:
     app, _ = app_client
     anonymous = TestClient(app)
@@ -148,6 +160,42 @@ def test_events_page_with_a_cursor(app_client: AppClient, clock: FakeTime) -> No
     second = visitor.get(url, params={"limit": 50, "after_seq": first["next_after_seq"]}).json()
     assert [e["seq"] for e in first["events"]] == list(range(50))
     assert [e["seq"] for e in second["events"]] == list(range(50, 100))
+
+
+def test_the_latest_events_can_be_filtered_and_all_series_come_at_once(
+    app_client: AppClient, clock: FakeTime
+) -> None:
+    app, _ = app_client
+    visitor = _visitor(app)
+    run_id = visitor.post(f"{API}/scenarios/runs", json={"preset_id": "lambda-timeout"}).json()[
+        "scenario_run_id"
+    ]
+    clock.ms += 9_000  # T+01:30
+    url = f"{API}/scenarios/runs/{run_id}"
+    everything = visitor.get(f"{url}/events", params={"limit": 500}).json()["events"]
+    latest = visitor.get(f"{url}/events", params={"latest": 5}).json()["events"]
+    assert [e["seq"] for e in latest] == [e["seq"] for e in everything[-5:]]
+    errors = visitor.get(
+        f"{url}/events", params={"latest": 200, "severity": "error", "resource_id": "order-worker"}
+    ).json()["events"]
+    assert errors and all(e["severity"] == "error" for e in errors)
+    assert errors == [
+        e for e in everything if e["severity"] == "error" and e["resource_id"] == "order-worker"
+    ]
+    assert visitor.get(f"{url}/events", params={"severity": "loud"}).status_code == 422
+
+    body = visitor.get(f"{url}/series").json()
+    assert body["period_s"] == 10 and body["run"]["virtual_now_ms"] == 90_000
+    by_name = {(s["resource_id"], s["metric"], s["statistic"]): s for s in body["series"]}
+    worker_errors = by_name[("order-worker", "Errors", "Sum")]
+    assert [offset for offset, _ in worker_errors["points"]] == list(range(10_000, 100_000, 10_000))
+    single = visitor.get(
+        f"{url}/metrics", params={"resource_id": "order-worker", "metric": "Errors"}
+    ).json()["points"]
+    assert [value for _, value in worker_errors["points"]] == [p["value"] for p in single]
+    duration = by_name[("order-worker", "Duration", "Average")]
+    assert duration["points"][0][1] is None  # no sample is not zero
+    assert _visitor(app).get(f"{url}/series").status_code == 404
 
 
 def test_controls_use_optimistic_revisions(app_client: AppClient, clock: FakeTime) -> None:

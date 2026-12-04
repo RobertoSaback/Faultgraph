@@ -1,38 +1,159 @@
 @import "tailwindcss";
 
+/*
+  Instrument paper: cool slate surfaces, ink text, and one petrol hue reserved for the
+  virtual clock and for what the visitor can act on. Red, ochre and green appear only
+  as states, always next to a word.
+*/
 :root {
-  --background: #f6f7f9;
-  --surface: #ffffff;
-  --border: #dfe3e8;
-  --foreground: #16191d;
-  --muted: #5d6672;
-  --accent: #1f6feb;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-border: var(--border);
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --paper: #edf0f3;
+  --panel: #f8f9fb;
+  --raised: #ffffff;
+  --rule: #d2d9e0;
+  --ink: #18222d;
+  --dim: #55626f;
+  --clock: #0c6b75;
+  --clock-soft: #d9ecee;
+  --fail: #b3312a;
+  --fail-soft: #f6dedc;
+  --warn: #8f5b06;
+  --warn-soft: #f4e6c8;
+  --ok: #1f6f46;
+  --hatch: rgba(24, 34, 45, 0.09);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0e11;
-    --surface: #14171c;
-    --border: #262b33;
-    --foreground: #e6e9ed;
-    --muted: #8b95a3;
-    --accent: #5b9dff;
+  :root:not([data-theme="light"]) {
+    --paper: #0f151b;
+    --panel: #151d25;
+    --raised: #1b252f;
+    --rule: #2a3642;
+    --ink: #e2e8ee;
+    --dim: #8f9caa;
+    --clock: #5cc4ce;
+    --clock-soft: #17363b;
+    --fail: #f07f75;
+    --fail-soft: #43201e;
+    --warn: #dfab4c;
+    --warn-soft: #3d3016;
+    --ok: #62c592;
+    --hatch: rgba(226, 232, 238, 0.09);
+    color-scheme: dark;
   }
 }
 
+:root[data-theme="dark"] {
+  --paper: #0f151b;
+  --panel: #151d25;
+  --raised: #1b252f;
+  --rule: #2a3642;
+  --ink: #e2e8ee;
+  --dim: #8f9caa;
+  --clock: #5cc4ce;
+  --clock-soft: #17363b;
+  --fail: #f07f75;
+  --fail-soft: #43201e;
+  --warn: #dfab4c;
+  --warn-soft: #3d3016;
+  --ok: #62c592;
+  --hatch: rgba(226, 232, 238, 0.09);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-rule: var(--rule);
+  --color-ink: var(--ink);
+  --color-dim: var(--dim);
+  --color-clock: var(--clock);
+  --color-clock-soft: var(--clock-soft);
+  --color-fail: var(--fail);
+  --color-fail-soft: var(--fail-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-plex-sans), system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--clock);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--raised);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--dim);
+  }
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    border-color: var(--clock);
+    background: var(--clock);
+    color: var(--raised);
+  }
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.1);
+    border-color: var(--clock);
+  }
+  .field {
+    min-height: 2rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    background: var(--raised);
+    font: inherit;
+    color: inherit;
+  }
+  /* What has not been observed: the future of the clock, or telemetry that is withheld. */
+  .hatch {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--hatch) 0 1px,
+      transparent 1px 6px
+    );
+  }
+  .sheet {
+    border: 1px solid var(--rule);
+    border-radius: 6px;
+    background: var(--panel);
+  }
+  .numeric {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }

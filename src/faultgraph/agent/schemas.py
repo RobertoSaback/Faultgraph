@@ -145,7 +145,9 @@ class Usage(StrictModel):
     elapsed_ms: int = 0
 
 
-class FinalAnswer(StrictModel):
+class Answer(StrictModel):
+    """What an Investigation concluded, without the record of how it got there."""
+
     status: InvestigationStatus
     summary: str
     claims: tuple[Claim, ...] = ()
@@ -160,10 +162,14 @@ class FinalAnswer(StrictModel):
     gate: GateDecision | None = None
     removed_claims: tuple[RemovedClaim, ...] = ()
     usage: Usage = Usage()
+
+
+class FinalAnswer(Answer):
     trace: tuple[TraceStep, ...] = ()
 
 
 __all__ = [
+    "Answer",
     "AnswerDraft",
     "Claim",
     "ClaimKind",
