@@ -9,9 +9,9 @@ variable "account_id" {
 }
 
 variable "region" {
-  description = "Region of every resource of the lab."
+  description = "Region of every resource of the lab. A new AWS account may be restricted to one region; use that one."
   type        = string
-  default     = "us-east-1"
+  default     = "us-east-2"
 }
 
 variable "owner" {

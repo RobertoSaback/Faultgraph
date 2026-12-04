@@ -141,7 +141,6 @@ Decisions still to be taken are tracked here until settled.
 
 | ID | Question | Needed by |
 |---|---|---|
-| O-01 | Which AWS account is used for M8, and does it still have credits? The lab is written and validated but has not been applied; the real Replay waits on this | M8 |
 | O-02 | Which owned domain hosts the demo subdomain? If none, D-27 changes | M9 |
 | O-03 | Which inference API and model serve the public demo? | After the M4 benchmark |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |

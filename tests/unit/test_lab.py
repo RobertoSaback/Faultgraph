@@ -257,6 +257,8 @@ class CloudWatch:
             name = metric["MetricName"]
             stamps = [self.start + timedelta(minutes=m) for m in range(5)]
             values = [float(m) for m in range(5)]
+            if name == "Duration":  # long fractions must not read as account ids
+                values = [814.1392588518519 + m for m in range(5)]
             if name == "Errors":  # a metric with no data in the first two minutes
                 stamps, values = stamps[2:], values[2:]
             results.append({"Id": query["Id"], "Timestamps": stamps, "Values": values})
@@ -293,7 +295,22 @@ class Logs:
             "2026-11-20T10:02:10Z 0f8fad5b-d9cb-469f-a165-70867728950e "
             "Task timed out after 3.00 seconds"
         )
-        return {"events": [{"timestamp": self.base + 130_000, "message": timeout}]}
+        # The same invocation's REPORT line, and the REPORT line of another one: what the
+        # python3.13 runtime wrote in the lab, where no "Task timed out" line appears.
+        same = (
+            "REPORT RequestId: 0f8fad5b-d9cb-469f-a165-70867728950e\tDuration: 3000.00 ms\t"
+            "Billed Duration: 3000 ms\tMemory Size: 128 MB\tStatus: timeout\n"
+        )
+        other = same.replace("0f8fad5b", "1a2b3c4d").replace("3000.00", "2999.51")
+        fine = "REPORT RequestId: 9f8fad5b-d9cb-469f-a165-70867728950e\tDuration: 210.11 ms\n"
+        return {
+            "events": [
+                {"timestamp": self.base + 130_000, "message": timeout},
+                {"timestamp": self.base + 130_001, "message": same},
+                {"timestamp": self.base + 140_000, "message": other},
+                {"timestamp": self.base + 150_000, "message": fine},
+            ]
+        }
 
 
 class Functions:
@@ -335,6 +352,8 @@ def test_a_window_is_exported_as_a_replay_without_identifiers(tmp_path: Path) ->
     errors = [p for p in replay.metrics if p.metric == "Errors"]
     assert [p.virtual_offset_ms for p in errors] == [60_000, 120_000, 180_000, 240_000, 300_000]
     assert [p.value for p in errors] == [None, None, 2.0, 3.0, 4.0]
+    durations = [p.value for p in replay.metrics if p.metric == "Duration"]
+    assert durations[0] == 814.139
     visible = [p for p in replay.metrics if p.resource_id == "order-dlq"]
     assert visible[0].statistic == "Maximum" and visible[0].value == 0.0
 
@@ -345,7 +364,9 @@ def test_a_window_is_exported_as_a_replay_without_identifiers(tmp_path: Path) ->
         (30_000, "deployment.recorded", "deployment"),
         (70_000, "order.processing_failed", "log"),
         (130_000, "invocation.timed_out", "log"),
+        (140_000, "invocation.timed_out", "log"),
     ]
+    assert replay.events[4].payload["duration_ms"] == 2999
     failed = replay.events[2]
     assert failed.payload["message"] == (
         "User: order-worker-role is not authorized to perform: dynamodb:PutItem on resource: "

@@ -1,6 +1,6 @@
 # Copy to terraform.tfvars (which is not committed) and fill in.
 account_id = "000000000000"
-region     = "us-east-1"
+region     = "us-east-2"
 owner      = "operator"
 expires_on = "2026-12-31"
 

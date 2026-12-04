@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M8 (real AWS), in progress. The whole flow works in a browser on simulated data, and retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed. A real AWS lab and the tools that export it as a Replay are written and tested, but **the lab has not been deployed and no real incident has been captured yet**.
+**Status:** milestone M8 (real AWS). The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -95,7 +95,7 @@ make terraform-check   # format and validate; no credentials, no AWS call
 make aws-plan          # needs credentials of the lab account; creates nothing
 ```
 
-As of this milestone the lab has not been applied, so `data/replays` is empty and this path is covered by tests only.
+The lab was applied once, on 2026-12-04. `data/replays/lab-worker-timeout` is 21 minutes of its telemetry: 28 orders completed by a healthy worker, then a deployment that makes every invocation exceed its timeout, 72 timed-out invocations and 24 orders in the dead-letter queue. [What the session showed](infra/README.md#what-the-first-session-showed) includes what went wrong on the way.
 
 ## Investigator
 
@@ -206,7 +206,7 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M5 | API and jobs | Done |
 | M6 | Interface | Done |
 | M7 | Evaluation | Done |
-| M8 | Real AWS | In review: lab written, not yet deployed |
+| M8 | Real AWS | In review |
 | M9 | Public demo | Not started |
 
 ## License

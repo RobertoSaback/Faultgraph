@@ -42,6 +42,9 @@ _UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 _IPV4 = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
 _ACCESS_KEY = re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b")
 _TIMEOUT = re.compile(r"Task timed out after ([0-9.]+) seconds")
+# What current runtimes write when the platform stops an invocation: no "Task timed out"
+# line, only the invocation's REPORT line with a status.
+_REPORT_TIMEOUT = re.compile(r"^REPORT RequestId: (\S+)\s+Duration: ([0-9.]+) ms.*Status: timeout")
 # Fields a log line may carry into the Replay. Anything else is dropped.
 _FIELDS = (
     "order_id",
@@ -125,7 +128,7 @@ def _metric_points(
             for stamp, value in zip(result["Timestamps"], result["Values"], strict=True):
                 # CloudWatch stamps a period at its start; a Replay stores it at its end.
                 offset = int((stamp - start).total_seconds()) + PERIOD_S
-                series[offset * 1000] = float(value)
+                series[offset * 1000] = round(float(value), 3)
         token = page.get("NextToken")
         if not token:
             break
@@ -175,9 +178,10 @@ def _from_log(
     offset_ms = int(raw["timestamp"]) - int(start.timestamp() * 1000)
     message = str(raw.get("message", "")).strip()
     timeout = _TIMEOUT.search(message)
-    if timeout:
+    report = _REPORT_TIMEOUT.search(message)
+    if timeout or report:
         # Written by the Lambda platform, not by the function, when it stops an invocation.
-        seconds = float(timeout.group(1))
+        seconds = float(report.group(2)) / 1000 if report else float(timeout.group(1))  # type: ignore[union-attr]
         return offset_ms, {
             "event_type": "invocation.timed_out",
             "resource_id": resource,
@@ -263,10 +267,19 @@ def collect(
         (outputs.api_log_group, "order-api"),
         (outputs.worker_log_group, "order-worker"),
     ):
+        stopped: set[str] = set()
         for raw in _log_events(logs, group, start, end):
             item = _from_log(raw, resource, start, names)
-            if item is not None and 0 <= item[0] <= duration * 1000:
-                found.append((item[0], 1, {**item[1], "channel": "log"}))
+            if item is None or not 0 <= item[0] <= duration * 1000:
+                continue
+            if item[1]["event_type"] == "invocation.timed_out":
+                # A runtime may write both the notice and the REPORT line for one invocation.
+                request = _UUID.search(str(raw.get("message", "")))
+                key = request.group(0) if request else f"{item[0]}"
+                if key in stopped:
+                    continue
+                stopped.add(key)
+            found.append((item[0], 1, {**item[1], "channel": "log"}))
     deployment = _deployment(lambda_client, outputs.worker_function, "order-worker", start, end)
     if deployment is not None:
         found.append((deployment[0], 0, {**deployment[1], "channel": "deployment"}))
@@ -294,7 +307,11 @@ def collect(
         unavailable={"logs": [], "deployments": False, "metrics": []},
     )
     replay = Replay(manifest=manifest, events=events, metrics=metrics)
-    text = manifest.model_dump_json() + json.dumps([event.payload for event in events])
+    text = (
+        manifest.model_dump_json()
+        + json.dumps([event.payload for event in events])
+        + json.dumps([point.value for point in metrics])
+    )
     leaked = leaks(text.replace(manifest.exported_at, "").replace(manifest.captured_from, ""))
     if leaked:
         raise ConfigurationError(

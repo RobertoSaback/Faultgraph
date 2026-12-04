@@ -2,7 +2,7 @@
 
 A small, real copy of the order backend. It exists to produce real telemetry once, be exported as a Replay, and be destroyed (D-15). FaultGraph never reads it while it runs: the investigator works on the exported Replay.
 
-**Nothing here has been applied yet.** The Terraform is formatted and validated in CI, and the Lambda code and the operator tools are tested without AWS. No resource has been created and no Replay has been captured.
+The lab was applied once, on 2026-12-04 in `us-east-2`, and exported as the Replay `lab-worker-timeout` (`data/replays`). What that session showed is at the end of this page.
 
 ## What it creates
 
@@ -54,9 +54,19 @@ Terraform is not required on the machine: `infra/install-terraform.sh` downloads
    ```
 
 8. Read `data/replays/<replay_id>/` before committing it. The export refuses to write account ids, ARNs, request ids, addresses or access keys, and the loader refuses to read them, but a person reads it too.
-9. `make aws-destroy CONFIRM=destroy`, then `make aws-leftovers`. It must list nothing.
+9. `make aws-destroy CONFIRM=destroy`, then `make aws-leftovers`. It must list nothing; if it lists something, check that resource directly before concluding it exists.
 
 State and plans stay on the operator's machine (`*.tfstate`, `*.tfplan`, `terraform.tfvars` and `var/` are ignored by git). The state is local because the lab lives for hours.
+
+## What the first session showed
+
+- **The region is not a free choice in a new account.** Accounts created through the current AWS sign-up are pinned to one region by the country of the contact address (`us-east-2` for the Americas), and a service control policy denies the rest. The first apply targeted `us-east-1` and was denied at the queues, the table and the bucket, after creating two log groups and three roles, which were destroyed. Check the project's region in AWS Settings before planning.
+- **Credentials came from `aws login`**, which hands the terminal the console session's temporary credentials. boto3 needs `botocore[crt]` to read that profile; the session exported them to the environment instead (`aws configure export-credentials --format env`).
+- **The Python 3.13 runtime does not write "Task timed out".** A stopped invocation appears only as its `REPORT` line with `Status: timeout`. The exporter reads both forms; the first export missed all 72 timeouts.
+- **`order-api` timed out twice on its cold start** (5 s limit, 128 MB), so 28 of the first 30 orders were accepted. Those two timeouts are in the Replay.
+- **The leak check rejected two metric values** whose decimal fraction had twelve digits in a row. Metric values are now rounded to three decimals.
+- **The tag index lags after a destroy.** `make aws-leftovers` still listed the event source mapping minutes after it was gone; listing mappings, functions, queues, tables, buckets, log groups and roles directly returned none. A non-empty listing right after a destroy needs that second check.
+- Timeline of the recording (UTC): orders to a healthy worker from 21:06 to 21:08; worker v2 deployed at 21:12; 24 orders from 21:12 to 21:15; all 24 in the dead-letter queue by 21:19.
 
 ## What the Replay does not hold
 
