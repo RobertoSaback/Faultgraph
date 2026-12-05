@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M9 (public demo). The demo stack runs and is measured on a development machine; **it has not been deployed to a public host**. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
+**Status:** milestone M9 (public demo). The demo is public at <https://faultgraph.robertosaback.dev>, without a language model: answers are assembled from computed facts and say so. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -106,7 +106,7 @@ The lab was applied once, on 2026-12-04. `data/replays/lab-worker-timeout` is 21
 
 `deploy/compose.demo.yml` is the stack meant for a public host: a Caddy proxy with HTTPS in front of the frontend, the API and one worker, in the `public-demo` Profile. That Profile refuses to start with AWS telemetry enabled or with an origin that is not `https`. The image carries the models and the dense index, so retrieval there is the one that was evaluated.
 
-Measured on a development machine on 2026-12-04, without a language model: about 1.1 GB of memory for the whole stack, 0.5 s for a hybrid search with reranking, 3.9 s when eight arrive at once, and 1.6 s for an Investigation of the recorded AWS incident. [The runbook](deploy/README.md) has the limits, the sizing and what is not done, which includes the deployment itself.
+Measured on a development machine on 2026-12-04, without a language model: about 1.1 GB of memory for the whole stack, 0.5 s for a hybrid search with reranking, 3.9 s when eight arrive at once, and 1.6 s for an Investigation of the recorded AWS incident. On the public host (2 vCPU, 8 GB) on 2026-12-05 the same search takes 0.6 s, the stack uses about 1 GB, and the browser tests pass against the public address. [The runbook](deploy/README.md) has both sets of measurements, the limits and what is not done.
 
 ## Investigator
 
@@ -219,7 +219,7 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M6 | Interface | Done |
 | M7 | Evaluation | Done |
 | M8 | Real AWS | Done |
-| M9 | Public demo | In review: stack built and measured locally, not deployed |
+| M9 | Public demo | In review: deployed and measured on the public host |
 
 ## License
 
