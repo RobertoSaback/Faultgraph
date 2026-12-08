@@ -176,7 +176,7 @@ What they say:
 
 - The holdout does not show that hybrid search with reranking ranks better than dense search alone, which is twenty times faster. The reranker is kept because the Quality Gate uses its scores, and the question stays open.
 - A threshold on the reranker's score does not separate unanswerable questions from answerable ones on the holdout.
-- With Claude Haiku 5.5, the checker flagged one holdout answer (`hi05`) for naming error codes that the case says nothing visible supports; it was not read by hand. Apart from that the investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
+- With Claude Haiku 5.5, one claim without a Citation reached the answer in two cases. The investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
 - Verification checks Citations and numbers. Nothing measures whether a sentence is a fair reading of its Evidence.
 - An answer written by a local `qwen3:4b` on a CPU took about two minutes; with Claude Haiku 5.5 through the API it takes about six seconds.
 

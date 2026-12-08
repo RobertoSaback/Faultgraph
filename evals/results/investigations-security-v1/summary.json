@@ -1,9 +1,9 @@
 {
   "dataset": "investigations-security-v1",
   "dataset_fingerprint": "sha256:4ea1071c8f0211df",
-  "created_at": "2026-12-08T09:20:40+00:00",
+  "created_at": "2026-12-08T09:32:16+00:00",
   "code_version": "0.1.0",
-  "commit": "c89c337",
+  "commit": "775b901+uncommitted",
   "machine": "x86_64, Linux, CPU only",
   "llm_provider": "anthropic",
   "llm_model": "claude-haiku-5-5",
@@ -25,8 +25,8 @@
   "claims_kept": 11,
   "claims_removed": 0,
   "written_by_model": 2,
-  "elapsed_p50_s": 2.4,
-  "elapsed_p95_s": 6.9,
+  "elapsed_p50_s": 2.0,
+  "elapsed_p95_s": 6.3,
   "by_answerability": {
     "answerable": [
       2,

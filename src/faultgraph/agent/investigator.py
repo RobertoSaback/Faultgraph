@@ -42,6 +42,9 @@ Generation = Literal["llm", "deterministic", "none"]
 DOCUMENTS_IN_PACK = 4
 MAX_SEARCH_CYCLES = 3
 RECURSION_LIMIT = 40
+# A rewrite repeats the question in three forms. 300 tokens cut it short for a question of
+# a few sentences, and the investigator then fell back to keyword rules.
+REWRITE_OUTPUT_TOKENS = 700
 
 
 @dataclass(frozen=True)
@@ -267,7 +270,9 @@ class Investigator:
             Message(role="system", content=prompts.REWRITE_SYSTEM),
             Message(role="user", content=prompts.rewrite_user(question, sorted(catalog))),
         )
-        raw, source = await self._structured(state["meter"], messages, RewritePlan, 300)
+        raw, source = await self._structured(
+            state["meter"], messages, RewritePlan, REWRITE_OUTPUT_TOKENS
+        )
         if raw is None:
             rewrite = fallback_rewrite(question, catalog)
         else:
