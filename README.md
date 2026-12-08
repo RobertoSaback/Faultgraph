@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M9 (public demo). The demo is public at <https://faultgraph.robertosaback.dev>, without a language model: answers are assembled from computed facts and say so. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
+**Status:** milestones M0 to M9 are done. The demo is public at <https://faultgraph.robertosaback.dev>, without a language model: answers are assembled from computed facts and say so. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -219,7 +219,7 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M6 | Interface | Done |
 | M7 | Evaluation | Done |
 | M8 | Real AWS | Done |
-| M9 | Public demo | In review: deployed and measured on the public host |
+| M9 | Public demo | Done |
 
 ## License
 

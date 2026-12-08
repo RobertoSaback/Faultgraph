@@ -1,4 +1,4 @@
-.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down demo-up demo-down terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
+.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down demo-up demo-down demo-deploy terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -76,6 +76,10 @@ demo-up: ## Run the public-demo stack locally at https://localhost:8443 (Caddy's
 
 demo-down: ## Stop the local public-demo stack and delete its data
 	$(DEMO) down -v
+
+demo-deploy: ## Send HEAD to the demo host, build and restart: make demo-deploy HOST=deploy@1.2.3.4 DOMAIN=demo.example.com
+	@test -n "$(HOST)" -a -n "$(DOMAIN)" || (echo "usage: make demo-deploy HOST=user@host DOMAIN=name" && exit 2)
+	scripts/deploy-demo.sh $(HOST) $(DOMAIN)
 
 # Real AWS lab (M8). Nothing below runs in CI or in `make check`, except terraform-check.
 # Every target that reaches AWS needs credentials of the dedicated lab account, and

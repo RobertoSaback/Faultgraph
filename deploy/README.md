@@ -106,4 +106,4 @@ The host was prepared by hand: system updates and unattended security upgrades, 
 - No language model in the stack (D-95).
 - No per-address rate limit at the proxy; the limits are the per-session and global quotas.
 - DNS points straight at the host. The Cloudflare proxy is off, so the host address is public.
-- Updating the host is manual: send the code, build, `up -d`.
+- Updating the host is one command run by hand, `make demo-deploy HOST=... DOMAIN=...`; nothing deploys on merge.
