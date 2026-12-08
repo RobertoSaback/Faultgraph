@@ -68,6 +68,10 @@ export function Shell({ children }: { children: ReactNode }) {
             Everything here is simulated or replayed from a recording. Nothing reads or changes a
             real cloud account.
           </p>
+          <p>
+            A question you ask may be sent to a language model service, which writes the answer
+            from the evidence found. Do not type personal data.
+          </p>
           {session && (
             <p className="numeric">
               {session.limits.investigations_left_today} of {session.limits.investigations_per_day}{" "}

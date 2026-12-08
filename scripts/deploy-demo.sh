@@ -5,6 +5,8 @@
 #
 # The code travels with `git archive` over SSH, so the host needs no access to the repository.
 # The data volume is kept. Uncommitted changes are not deployed.
+# Settings that must not be in the repository, such as the language model's key, are read
+# from ~/faultgraph.env on the host, if that file exists.
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
@@ -25,6 +27,8 @@ git archive "$revision" | ssh "$target" 'tar -x -C ~/faultgraph.next'
 ssh "$target" "set -e
   cd ~/faultgraph.next
   printf 'FAULTGRAPH_DOMAIN=%s\n' '$domain' > deploy/.env
+  [ -f ~/faultgraph.env ] && cat ~/faultgraph.env >> deploy/.env
+  chmod 600 deploy/.env
   echo '$commit' > .deployed-commit
   $compose build
   cd ~

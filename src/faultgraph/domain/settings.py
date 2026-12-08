@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, model_validator
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from faultgraph.domain.enums import DataMode, Profile
@@ -46,7 +46,9 @@ class Settings(BaseSettings):
     max_llm_calls: int = Field(default=8, ge=0)
 
     # Language model. "none" keeps every deterministic part of the investigator working.
-    llm_provider: Literal["none", "ollama"] = "none"
+    llm_provider: Literal["none", "ollama", "anthropic"] = "none"
+    # Needed by the `anthropic` provider only. Never logged and never returned by the API.
+    anthropic_api_key: SecretStr | None = None
     llm_model: str = "qwen3:4b"
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_timeout_seconds: float = Field(default=180, gt=0)
@@ -71,6 +73,9 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "the public-demo profile needs allowed_origins, and every one must be https"
                 )
+        key = self.anthropic_api_key
+        if self.llm_provider == "anthropic" and not (key and key.get_secret_value()):
+            raise ValueError("the anthropic provider needs anthropic_api_key")
         if self.data_mode is DataMode.REAL and not self.aws_enabled:
             raise ValueError("real telemetry requires aws_enabled")
         return self

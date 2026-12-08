@@ -96,7 +96,7 @@ export function ChatPanel() {
         <label htmlFor="question" className="text-[12.5px] text-dim">
           {scope
             ? `Asks about ${title}, as observed up to the moment you ask`
-            : "No scenario running: answers come from the documents only"}
+            : "No scenario running: questions about the documents are answered; questions about an incident need a scenario"}
         </label>
         <textarea
           id="question"
