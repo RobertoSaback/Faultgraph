@@ -56,11 +56,28 @@ def get_session(conn: sqlite3.Connection, session_id: str, now_ms: int) -> Sessi
 
 
 def count_runs_since(conn: sqlite3.Connection, session_id: str, since_wall_ms: int) -> int:
-    row = conn.execute(
+    """Runs created since then, including the ones the visitor cleared afterwards."""
+    args = (session_id, since_wall_ms)
+    kept = conn.execute(
         "SELECT COUNT(*) FROM scenario_runs WHERE session_id = ? AND created_at_wall_ms >= ?",
-        (session_id, since_wall_ms),
+        args,
     ).fetchone()
-    return int(row[0])
+    cleared = conn.execute(
+        "SELECT COUNT(*) FROM cleared_scenario_runs"
+        " WHERE session_id = ? AND created_at_wall_ms >= ?",
+        args,
+    ).fetchone()
+    return int(kept[0]) + int(cleared[0])
+
+
+def clear_runs(conn: sqlite3.Connection, session_id: str) -> int:
+    """Delete every run of the session with its telemetry. The caller owns the transaction."""
+    conn.execute(
+        "INSERT INTO cleared_scenario_runs (session_id, created_at_wall_ms)"
+        " SELECT session_id, created_at_wall_ms FROM scenario_runs WHERE session_id = ?",
+        (session_id,),
+    )
+    return conn.execute("DELETE FROM scenario_runs WHERE session_id = ?", (session_id,)).rowcount
 
 
 def insert_run(

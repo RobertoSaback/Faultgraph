@@ -1,8 +1,10 @@
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
 from faultgraph.api.deps import SESSION_COOKIE, Service, Session
+from faultgraph.application.session_data import Cleared, ClearScope, clear_session_data
 from faultgraph.domain.enums import Profile
+from faultgraph.domain.errors import ConflictError
 from faultgraph.storage.scenario_store import SessionRow
 
 router = APIRouter(tags=["sessions"])
@@ -60,3 +62,19 @@ def create_session(request: Request, response: Response, service: Service) -> Se
 @router.get("/session")
 def get_session(request: Request, session: Session) -> SessionResponse:
     return _body(request, session)
+
+
+class ClearBody(BaseModel):
+    scope: ClearScope
+
+
+@router.post("/session/clear")
+def clear_session(request: Request, body: ClearBody, session: Session) -> Cleared:
+    """Delete this session's Investigations, its Scenario Runs, or both.
+
+    Answers 409 while an Investigation of the session is still queued or running.
+    """
+    try:
+        return clear_session_data(request.app.state.settings, session.session_id, body.scope)
+    except ConflictError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc

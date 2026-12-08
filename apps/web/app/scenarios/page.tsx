@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ClearData } from "@/components/clear-data";
 import { useSandbox } from "@/components/app-state";
 
 type Control = {
@@ -113,6 +114,15 @@ export default function ScenarioLabPage() {
           recording, private to this browser session. Starting one replaces the run on screen; earlier answers stay.
           {session ? ` You can start ${session.limits.scenario_runs_per_day} runs a day.` : ""}
         </p>
+        {run && (
+          <p className="mt-2">
+            <ClearData
+              scope="scenario_runs"
+              label="Clear my scenario runs"
+              consequence="This deletes every scenario run of this session with its telemetry. Runs already started still count towards today's limit."
+            />
+          </p>
+        )}
         {notice && (
           <p role="alert" className="mt-2 text-fail">
             {notice}

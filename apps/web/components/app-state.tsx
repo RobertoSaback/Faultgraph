@@ -16,6 +16,7 @@ import {
   describe,
   openSession,
   type Catalogue,
+  type ClearScope,
   type Control,
   type Investigation,
   type Run,
@@ -45,6 +46,10 @@ type Sandbox = {
   ) => Promise<boolean>;
   control: (control: Control) => Promise<void>;
   dismiss: () => void;
+  /** Delete what this session stored. Resolves to a message when it could not be done. */
+  clear: (scope: ClearScope) => Promise<string | null>;
+  /** Grows by one each time data is cleared, so that lists know to load again. */
+  clearedCount: number;
 };
 
 export type Stage = { seq: number; line: string };
@@ -94,6 +99,7 @@ export function AppState({ children }: { children: ReactNode }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState<Chat["shown"]>(null);
+  const [clearedCount, setClearedCount] = useState(0);
 
   const runRef = useRef<Run | null>(null);
   const streams = useRef(new Map<string, () => void>());
@@ -343,6 +349,31 @@ export function AppState({ children }: { children: ReactNode }) {
     [patch],
   );
 
+  const clear = useCallback<Sandbox["clear"]>(
+    async (scope) => {
+      try {
+        await api.clear(scope);
+      } catch (error) {
+        return describe(error);
+      }
+      if (scope !== "scenario_runs") {
+        streams.current.forEach((stop) => stop());
+        setEntries([]);
+        setShown(null);
+        setProblem(null);
+      }
+      if (scope !== "investigations") {
+        adopt(null);
+        setLoaded(null);
+        select(null);
+      }
+      setClearedCount((count) => count + 1);
+      refreshSession();
+      return null;
+    },
+    [adopt, refreshSession],
+  );
+
   const series = useMemo(
     () => (loaded && loaded.runId === runId ? loaded.series : []),
     [loaded, runId],
@@ -363,8 +394,24 @@ export function AppState({ children }: { children: ReactNode }) {
       start,
       control,
       dismiss: () => setNotice(null),
+      clear,
+      clearedCount,
     }),
-    [phase, session, topology, catalogue, run, series, busy, notice, selected, start, control],
+    [
+      phase,
+      session,
+      topology,
+      catalogue,
+      run,
+      series,
+      busy,
+      notice,
+      selected,
+      start,
+      control,
+      clear,
+      clearedCount,
+    ],
   );
 
   const chat = useMemo<Chat>(

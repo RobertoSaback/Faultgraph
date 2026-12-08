@@ -769,6 +769,43 @@
         "title": "ClaimKind",
         "type": "string"
       },
+      "ClearBody": {
+        "properties": {
+          "scope": {
+            "enum": [
+              "investigations",
+              "scenario_runs",
+              "all"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "ClearBody",
+        "type": "object"
+      },
+      "Cleared": {
+        "additionalProperties": false,
+        "properties": {
+          "investigations": {
+            "title": "Investigations",
+            "type": "integer"
+          },
+          "scenario_runs": {
+            "title": "Scenario Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "investigations",
+          "scenario_runs"
+        ],
+        "title": "Cleared",
+        "type": "object"
+      },
       "ConfigSummary": {
         "additionalProperties": false,
         "properties": {
@@ -4441,6 +4478,66 @@
           }
         },
         "summary": "Get Session",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/session/clear": {
+      "post": {
+        "description": "Delete this session's Investigations, its Scenario Runs, or both.\n\nAnswers 409 while an Investigation of the session is still queued or running.",
+        "operationId": "clear_session_api_v1_session_clear_post",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "fg_session",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fg Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cleared"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear Session",
         "tags": [
           "sessions"
         ]

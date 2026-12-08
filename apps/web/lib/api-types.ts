@@ -440,6 +440,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/session/clear": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clear Session
+         * @description Delete this session's Investigations, its Scenario Runs, or both.
+         *
+         *     Answers 409 while an Investigation of the session is still queued or running.
+         */
+        post: operations["clear_session_api_v1_session_clear_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sessions": {
         parameters: {
             query?: never;
@@ -758,6 +780,21 @@ export interface components {
          * @enum {string}
          */
         ClaimKind: "finding" | "hypothesis" | "recommendation";
+        /** ClearBody */
+        ClearBody: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "investigations" | "scenario_runs" | "all";
+        };
+        /** Cleared */
+        Cleared: {
+            /** Investigations */
+            investigations: number;
+            /** Scenario Runs */
+            scenario_runs: number;
+        };
         /** ConfigSummary */
         ConfigSummary: {
             /** Config */
@@ -2461,6 +2498,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_session_api_v1_session_clear_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                fg_session?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClearBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cleared"];
                 };
             };
             /** @description Validation Error */

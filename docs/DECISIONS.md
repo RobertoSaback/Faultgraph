@@ -125,6 +125,7 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-97 | Calls to the Claude API run with thinking turned off | The output budget is a few hundred tokens, which thinking would share, and the reasoning that matters is done by code before the call | accepted |
 | D-98 | Only the worker receives the model's key, read on the host from a file outside the repository and outside the deployed directory | The worker is the only process that calls the model. The API and the frontend are the processes visitors reach | accepted |
 | D-99 | The interface says that a question may be sent to a language model service | With a hosted model the visitor's text leaves the host, and the page said nothing left it | accepted |
+| D-100 | A visitor can delete what their session stored: questions, answers and traces, Scenario Runs, or both. Daily limits are not given back, and the request is refused while an Investigation of the session is in progress | The questions are the visitor's own text and stayed listed until the session expired. Limits that came back on clearing would not be limits; a cleared run leaves only the time it was created | accepted |
 
 ## Decision records
 
