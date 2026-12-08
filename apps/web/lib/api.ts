@@ -13,6 +13,8 @@ export type SeriesResponse = Schemas["SeriesResponse"];
 export type RunEvent = Schemas["EventView"];
 export type RunEvents = Schemas["EventsResponse"];
 export type Investigation = Schemas["InvestigationView"];
+export type Cleared = Schemas["Cleared"];
+export type ClearScope = Schemas["ClearBody"]["scope"];
 export type Answer = Schemas["Answer"];
 export type Claim = Schemas["Claim"];
 export type Evidence = Schemas["Evidence"];
@@ -135,6 +137,7 @@ export const api = {
     ),
   cancel: (id: string) => post<Investigation>(`/investigations/${id}/cancel`),
   trace: (id: string) => request<Trace>(`/investigations/${id}/trace`),
+  clear: (scope: ClearScope) => post<Cleared>("/session/clear", { scope }),
   search: (body: SearchBody) => post<SearchResponse>("/retrieval/search", body),
   evaluations: () => request<EvaluationRuns>("/evaluations"),
   evaluation: (name: string) =>

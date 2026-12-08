@@ -243,6 +243,29 @@ def list_for_session(
     return [_row(row) for row in rows]
 
 
+def has_active(conn: sqlite3.Connection, session_id: str) -> bool:
+    row = conn.execute(
+        "SELECT 1 FROM investigations"
+        " WHERE session_id = ? AND status IN ('queued', 'running') LIMIT 1",
+        (session_id,),
+    ).fetchone()
+    return row is not None
+
+
+def clear_for_session(conn: sqlite3.Connection, session_id: str) -> int:
+    """Delete the session's Investigations with their events and Evidence.
+
+    The quota ledger is untouched: clearing does not give questions back. The caller owns
+    the transaction and has checked that none is still queued or running.
+    """
+    deleted = conn.execute(
+        "DELETE FROM investigations WHERE session_id = ?", (session_id,)
+    ).rowcount
+    conn.execute("DELETE FROM conversations WHERE session_id = ?", (session_id,))
+    conn.execute("DELETE FROM idempotency_keys WHERE session_id = ?", (session_id,))
+    return deleted
+
+
 def list_events(
     conn: sqlite3.Connection, investigation_id: str, after_seq: int = -1, limit: int = 200
 ) -> list[InvestigationEvent]:

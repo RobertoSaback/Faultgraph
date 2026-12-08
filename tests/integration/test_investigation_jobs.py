@@ -410,3 +410,73 @@ def test_readiness_reports_whether_a_worker_is_alive(stack: Stack) -> None:
     conn.close()
     ready = client.get(f"{API}/health/ready")
     assert ready.status_code == 200 and ready.json()["components"]["worker"] == "ok"
+
+
+def test_a_visitor_clears_their_questions_and_only_theirs(stack: Stack) -> None:
+    visitor, other = stack.visitor(), stack.visitor()
+    run_id = stack.run(visitor)
+    url = stack.ask(visitor, run_id).json()["status_url"]
+    theirs = stack.ask(other, None, "How does the dead-letter queue redrive work?").json()
+    worker = stack.worker()
+    while asyncio.run(worker.run_once()):
+        pass
+    left_before = visitor.get(f"{API}/session").json()["limits"]["investigations_left_today"]
+
+    cleared = visitor.post(f"{API}/session/clear", json={"scope": "investigations"})
+
+    assert cleared.status_code == 200
+    assert cleared.json() == {"investigations": 1, "scenario_runs": 0}
+    assert visitor.get(f"{API}/investigations").json() == []
+    assert visitor.get(url).status_code == 404
+    assert visitor.get(f"{url}/trace").status_code == 404
+    assert visitor.get(f"{API}/scenarios/runs/{run_id}").status_code == 200
+    assert other.get(theirs["status_url"]).json()["status"] != "queued"
+    # Clearing does not give the daily questions back.
+    limits = visitor.get(f"{API}/session").json()["limits"]
+    assert limits["investigations_left_today"] == left_before
+    conn = db.connect(stack.settings.db_path)
+    try:
+        for table in ("investigation_events", "evidence"):
+            owned = conn.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE investigation_id NOT IN"
+                " (SELECT id FROM investigations)"
+            ).fetchone()[0]
+            assert owned == 0
+    finally:
+        conn.close()
+
+
+def test_clearing_runs_removes_their_telemetry_and_keeps_the_daily_count(stack: Stack) -> None:
+    visitor = stack.visitor()
+    run_id = stack.run(visitor)
+
+    cleared = visitor.post(f"{API}/session/clear", json={"scope": "all"})
+
+    assert cleared.json() == {"investigations": 0, "scenario_runs": 1}
+    assert visitor.get(f"{API}/scenarios/runs/{run_id}").status_code == 404
+    conn = db.connect(stack.settings.db_path)
+    try:
+        assert conn.execute("SELECT COUNT(*) FROM observations").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM metric_points").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM scenario_answer_keys").fetchone()[0] == 0
+    finally:
+        conn.close()
+    allowed = stack.settings.max_scenario_runs_per_session_per_day
+    for _ in range(allowed - 1):
+        assert (
+            visitor.post(f"{API}/scenarios/runs", json={"preset_id": "healthy"}).status_code == 201
+        )
+        visitor.post(f"{API}/session/clear", json={"scope": "scenario_runs"})
+    refused = visitor.post(f"{API}/scenarios/runs", json={"preset_id": "healthy"})
+    assert refused.status_code == 429
+
+
+def test_clearing_is_refused_while_an_investigation_is_in_progress(stack: Stack) -> None:
+    visitor = stack.visitor()
+    created = stack.ask(visitor, stack.run(visitor)).json()
+
+    refused = visitor.post(f"{API}/session/clear", json={"scope": "all"})
+
+    assert refused.status_code == 409
+    assert visitor.get(created["status_url"]).json()["status"] == "queued"
+    assert visitor.post(f"{API}/session/clear", json={"scope": "everything"}).status_code == 422

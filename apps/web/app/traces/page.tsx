@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSandbox } from "@/components/app-state";
+import { ClearData } from "@/components/clear-data";
 import { investigationTone, State } from "@/components/status";
 import { api } from "@/lib/api";
 import { elapsed } from "@/lib/format";
@@ -17,7 +19,8 @@ function render(value: unknown): string {
 
 export default function TracesPage() {
   const [chosen, setChosen] = useState<string | null>(null);
-  const list = useLoad("investigations", api.investigations);
+  const { clearedCount } = useSandbox();
+  const list = useLoad(`investigations:${clearedCount}`, api.investigations);
 
   useEffect(() => {
     const read = () => setChosen(window.location.hash.slice(1) || null);
@@ -38,6 +41,15 @@ export default function TracesPage() {
           What each step of an investigation decided, and how long it took. These are records of
           decisions and tool calls. Prompts and model reasoning are not stored.
         </p>
+        {list.data && list.data.length > 0 && (
+          <p className="mt-2">
+            <ClearData
+              scope="investigations"
+              label="Clear my questions and traces"
+              consequence="This deletes every question, answer and trace of this session, and does not give questions back."
+            />
+          </p>
+        )}
       </header>
 
       {list.problem && (

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useChat, useSandbox } from "@/components/app-state";
 import { ChatPanel } from "@/components/chat";
+import { ClearData } from "@/components/clear-data";
 import { EvidenceDrawer } from "@/components/evidence-drawer";
 import { RunBar } from "@/components/run-bar";
 
@@ -78,6 +79,13 @@ export function Shell({ children }: { children: ReactNode }) {
               investigations left today
             </p>
           )}
+          <p>
+            <ClearData
+              scope="all"
+              label="Clear everything I did here"
+              consequence="This deletes your questions, answers, traces and scenario runs."
+            />
+          </p>
           <button type="button" className="underline underline-offset-2" onClick={toggleTheme}>
             Switch light and dark
           </button>
