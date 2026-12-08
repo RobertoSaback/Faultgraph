@@ -13,6 +13,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="faultgraph")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("migrate", help="apply pending database migrations")
+    commands.add_parser(
+        "fetch-models", help="download the pinned embedding and reranking models into the cache"
+    )
     index = commands.add_parser("index", help="build the index bundle from the enabled sources")
     index.add_argument("--dense", action="store_true", help="also embed chunks (needs models)")
     evaluate = commands.add_parser("eval-retrieval", help="run the retrieval ablation")
@@ -185,6 +188,12 @@ def main() -> None:
         )
         print(render_agent_report(agent_report))
         print(f"written to {out}")
+    elif args.command == "fetch-models":
+        from faultgraph.wiring import load_embedder, load_reranker
+
+        embedder, reranker = load_embedder(settings), load_reranker(settings)
+        print(f"{embedder.model_id}@{embedder.revision}")
+        print(f"{reranker.model_id}@{reranker.revision}")
     elif args.command == "lab":
         from faultgraph.lab.commands import run
 

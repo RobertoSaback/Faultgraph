@@ -1,4 +1,4 @@
-.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
+.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down demo-up demo-down terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -68,6 +68,14 @@ up: ## Start the stack with Docker Compose
 
 down:
 	docker compose down
+
+DEMO = FAULTGRAPH_DOMAIN=localhost FAULTGRAPH_HTTP_PORT=8080 FAULTGRAPH_HTTPS_PORT=8443 docker compose -f deploy/compose.demo.yml
+
+demo-up: ## Run the public-demo stack locally at https://localhost:8443 (Caddy's own certificate)
+	$(DEMO) up -d --build --wait
+
+demo-down: ## Stop the local public-demo stack and delete its data
+	$(DEMO) down -v
 
 # Real AWS lab (M8). Nothing below runs in CI or in `make check`, except terraform-check.
 # Every target that reaches AWS needs credentials of the dedicated lab account, and

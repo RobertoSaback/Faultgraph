@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestone M8 (real AWS). The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
+**Status:** milestone M9 (public demo). The demo is public at <https://faultgraph.robertosaback.dev>, without a language model: answers are assembled from computed facts and say so. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -26,7 +26,12 @@ make up      # http://127.0.0.1:3000
 make down
 ```
 
-Nothing here calls AWS or any paid service. The only code that does is the operator tooling under `make aws-*`, which is never run by these commands. The first run downloads two small open models from Hugging Face. The Docker image carries no models yet, so search inside it is lexical-only and says so.
+Nothing here calls AWS or any paid service. The only code that does is the operator tooling under `make aws-*`, which is never run by these commands. The first run downloads two small open models from Hugging Face. The image built by `make up` carries no models, so search inside it is lexical-only and says so; the demo stack below carries them.
+
+```bash
+make demo-up    # the public-demo stack with HTTPS at https://localhost:8443
+make demo-down
+```
 
 ## Interface
 
@@ -96,6 +101,12 @@ make aws-plan          # needs credentials of the lab account; creates nothing
 ```
 
 The lab was applied once, on 2026-12-04. `data/replays/lab-worker-timeout` is 21 minutes of its telemetry: 28 orders completed by a healthy worker, then a deployment that makes every invocation exceed its timeout, 72 timed-out invocations and 24 orders in the dead-letter queue. [What the session showed](infra/README.md#what-the-first-session-showed) includes what went wrong on the way.
+
+## Public demo
+
+`deploy/compose.demo.yml` is the stack meant for a public host: a Caddy proxy with HTTPS in front of the frontend, the API and one worker, in the `public-demo` Profile. That Profile refuses to start with AWS telemetry enabled or with an origin that is not `https`. The image carries the models and the dense index, so retrieval there is the one that was evaluated.
+
+Measured on a development machine on 2026-12-04, without a language model: about 1.1 GB of memory for the whole stack, 0.5 s for a hybrid search with reranking, 3.9 s when eight arrive at once, and 1.6 s for an Investigation of the recorded AWS incident. On the public host (2 vCPU, 8 GB) on 2026-12-05 the same search takes 0.6 s, the stack uses about 1 GB, and the browser tests pass against the public address. [The runbook](deploy/README.md) has both sets of measurements, the limits and what is not done.
 
 ## Investigator
 
@@ -187,6 +198,7 @@ What they say:
 | `apps/web` | Next.js frontend: pages in `app`, shared state and components in `components`, API client and generated types in `lib`, browser tests in `e2e`. |
 | `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
 | `infra` | The AWS lab: Terraform, the code of its two Lambda functions and [how to run it](infra/README.md). |
+| `deploy` | Dockerfiles, the demo's Compose file and Caddyfile, and [the demo runbook](deploy/README.md). |
 | `evals/datasets` | Development, holdout and security sets: retrieval queries with relevance judgments, and investigator cases. |
 | `evals/fixtures` | Documents indexed only for a test case, such as a runbook that carries a prompt injection. |
 | `evals/results` | Measured results, with the index version and commit they came from. |
@@ -206,8 +218,8 @@ Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
 | M5 | API and jobs | Done |
 | M6 | Interface | Done |
 | M7 | Evaluation | Done |
-| M8 | Real AWS | In review |
-| M9 | Public demo | Not started |
+| M8 | Real AWS | Done |
+| M9 | Public demo | In review: deployed and measured on the public host |
 
 ## License
 

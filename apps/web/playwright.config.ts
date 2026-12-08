@@ -10,6 +10,8 @@ export default defineConfig({
   use: {
     baseURL: process.env.BASE_URL ?? "http://127.0.0.1:3000",
     channel: "chrome",
+    // For a local run against the demo stack, whose certificate is Caddy's own.
+    ignoreHTTPSErrors: process.env.IGNORE_HTTPS_ERRORS === "1",
     viewport: { width: 1440, height: 900 },
     screenshot: "only-on-failure",
   },
