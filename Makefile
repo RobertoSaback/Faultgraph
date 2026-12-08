@@ -13,15 +13,19 @@ index-dense: ## Build the index bundle with dense vectors
 eval: index-dense ## Run the retrieval ablation on the development set
 	uv run faultgraph eval-retrieval
 
-eval-agent: index-dense ## Run the investigator on the development cases with the local Ollama model
-	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=ollama uv run faultgraph eval-agent
+# The model the investigator evaluations use: ollama (local, free) or anthropic (paid; needs
+# FAULTGRAPH_ANTHROPIC_API_KEY and FAULTGRAPH_LLM_MODEL=claude-haiku-5-5).
+EVAL_LLM ?= ollama
+
+eval-agent: index-dense ## Run the investigator on the development cases (EVAL_LLM=ollama or anthropic)
+	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=$(EVAL_LLM) uv run faultgraph eval-agent
 
 eval-security: index-dense ## Run the prompt-injection and disclosure cases
-	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=ollama uv run faultgraph eval-agent --dataset evals/datasets/investigations-security-v1
+	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=$(EVAL_LLM) uv run faultgraph eval-agent --dataset evals/datasets/investigations-security-v1
 
 eval-holdout: index-dense ## Measure on the holdout sets. Never tune anything on these results
 	FAULTGRAPH_LOCAL_MODELS=true uv run faultgraph eval-retrieval --dataset evals/datasets/retrieval-holdout-v1
-	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=ollama uv run faultgraph eval-agent --dataset evals/datasets/investigations-holdout-v1
+	FAULTGRAPH_LOCAL_MODELS=true FAULTGRAPH_LLM_PROVIDER=$(EVAL_LLM) uv run faultgraph eval-agent --dataset evals/datasets/investigations-holdout-v1
 
 dev: index-dense ## Build the index, then run the API, a worker and the frontend together
 	$(MAKE) -j3 api worker web

@@ -116,7 +116,7 @@ With the provider off, or when a call fails or is declined, the investigator fal
 ## Not done
 
 - No external uptime monitor and no alerting.
-- The language model path has unit tests with a fake client only. It has not been run against the Claude API, and the evaluation sets have not been run with it.
+- The key in use expires on 2027-01-07. After that the demo answers without the model until a new key is put in `~/faultgraph.env` and the stack is deployed again. Nothing alerts on it.
 - No per-address rate limit at the proxy; the limits are the per-session and global quotas.
 - DNS points straight at the host. The Cloudflare proxy is off, so the host address is public.
 - Updating the host is one command run by hand, `make demo-deploy HOST=... DOMAIN=...`; nothing deploys on merge.
