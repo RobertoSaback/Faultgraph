@@ -69,6 +69,14 @@ services:
   worker:
     <<: *app
     command: ["faultgraph", "worker"]
+    # The worker is the only process that calls the language model, so it alone gets the
+    # key. With no provider set, answers are assembled from computed facts.
+    environment:
+      <<: *app-env
+      FAULTGRAPH_LLM_PROVIDER: ${FAULTGRAPH_LLM_PROVIDER:-none}
+      FAULTGRAPH_LLM_MODEL: ${FAULTGRAPH_LLM_MODEL:-claude-haiku-5-5}
+      FAULTGRAPH_ANTHROPIC_API_KEY: ${FAULTGRAPH_ANTHROPIC_API_KEY:-}
+      FAULTGRAPH_LLM_TIMEOUT_SECONDS: "30"
     depends_on:
       api:
         condition: service_healthy

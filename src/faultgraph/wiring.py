@@ -57,6 +57,11 @@ def build_llm(settings: Settings) -> LLMProvider:
         return OllamaProvider(
             settings.ollama_base_url, settings.llm_model, settings.llm_context_tokens
         )
+    if settings.llm_provider == "anthropic":
+        from faultgraph.providers.anthropic import AnthropicProvider
+
+        assert settings.anthropic_api_key is not None  # checked by Settings
+        return AnthropicProvider(settings.anthropic_api_key.get_secret_value(), settings.llm_model)
     return NoLLMProvider()
 
 

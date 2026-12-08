@@ -4,7 +4,7 @@
 
 FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
 
-**Status:** milestones M0 to M9 are done. The demo is public at <https://faultgraph.robertosaback.dev>, without a language model: answers are assembled from computed facts and say so. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
+**Status:** milestones M0 to M9 are done. The demo is public at <https://faultgraph.robertosaback.dev>, with Claude Haiku 5.5 writing the answers from the Evidence that code collects. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
@@ -176,9 +176,9 @@ What they say:
 
 - The holdout does not show that hybrid search with reranking ranks better than dense search alone, which is twenty times faster. The reranker is kept because the Quality Gate uses its scores, and the question stays open.
 - A threshold on the reranker's score does not separate unanswerable questions from answerable ones on the holdout.
-- The investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
+- With Claude Haiku 5.5, one claim without a Citation reached the answer in two cases. The investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
 - Verification checks Citations and numbers. Nothing measures whether a sentence is a fair reading of its Evidence.
-- An answer written by `qwen3:4b` on a CPU took about two minutes.
+- An answer written by a local `qwen3:4b` on a CPU took about two minutes; with Claude Haiku 5.5 through the API it takes about six seconds.
 
 ## Layout
 

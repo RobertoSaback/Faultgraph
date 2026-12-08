@@ -121,6 +121,10 @@ The eleven decisions proposed in section 18 of the project specification are acc
 | D-93 | The demo is served at `faultgraph.robertosaback.dev`, a subdomain of a domain already owned, with DNS at Cloudflare (settles O-02, confirms D-27) | No new domain to buy. `.dev` is HTTPS-only, which the stack already is | accepted |
 | D-94 | The demo host is a Hostinger KVM 2 VPS (2 vCPU, 8 GB), shared with other personal services, each in its own Compose project with resource limits (settles O-14, replaces the 4 GB of D-26) | US$8.79 a month on a 24-month term and US$14.99 on renewal, inside the US$15 cap. Cloudflare sells no virtual machines, and its Containers would need the stack reworked into one image behind a Worker | accepted |
 | D-95 | The demo is first published without a language model; answers are assembled from computed facts and say so | A local model needs about 4 GB and minutes per answer. A hosted API waits for a key and a budget (O-03 stays open) | accepted |
+| D-96 | The demo's language model is Claude Haiku 5.5 through the Claude API, behind the same provider interface as the local model (settles O-03) | The calls are a classification and a short answer from Evidence already collected; the smallest current model bounds what abuse of a public page can cost. A local model needed 4 GB and minutes per answer | accepted |
+| D-97 | Calls to the Claude API run with thinking turned off | The output budget is a few hundred tokens, which thinking would share, and the reasoning that matters is done by code before the call | accepted |
+| D-98 | Only the worker receives the model's key, read on the host from a file outside the repository and outside the deployed directory | The worker is the only process that calls the model. The API and the frontend are the processes visitors reach | accepted |
+| D-99 | The interface says that a question may be sent to a language model service | With a hosted model the visitor's text leaves the host, and the page said nothing left it | accepted |
 
 ## Decision records
 
@@ -149,7 +153,6 @@ Decisions still to be taken are tracked here until settled.
 
 | ID | Question | Needed by |
 |---|---|---|
-| O-03 | Which inference API and model serve the public demo? The stack measured in M9 has none and answers from computed facts. A local `qwen3:4b` needs about 4 GB more RAM and two minutes per answer; a hosted API needs a key, a budget and a provider that does not exist in the code yet | Before the demo is published |
 | O-06 | Are the terms of the AWS documentation compatible with indexing and with showing excerpts? | Before expanding the corpus |
 | O-08 | Verification checks Citations and numbers, not whether a sentence follows from its Evidence. M7 measured only what substring checks can see (D-78). Does a model judge catch a sentence that misreads its Evidence reliably enough to be reported? | Before M9 |
 | O-10 | The rerank score does not separate unanswerable from answerable queries on the holdout (D-75). What signal does: the score gap to the next candidates, agreement between BM25 and dense, or a model's answerability judgment? | Before M9 |

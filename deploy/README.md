@@ -100,10 +100,23 @@ The demo runs at <https://faultgraph.robertosaback.dev> on a Hostinger KVM 2 (2 
 
 The host was prepared by hand: system updates and unattended security upgrades, SSH by key only, a firewall open on 22, 80 and 443, 2 GB of swap, Docker from its official repository, and an unprivileged `deploy` user that runs the stack. The repository is private, so the code is sent with `git archive` over SSH and no GitHub credential is stored on the host.
 
+## Language model
+
+The worker can call Claude Haiku 5.5 through the Claude API (D-96). It is off unless the host has a file `~/faultgraph.env`, readable only by the deploying user, with:
+
+```
+FAULTGRAPH_LLM_PROVIDER=anthropic
+FAULTGRAPH_ANTHROPIC_API_KEY=<the key>
+```
+
+`make demo-deploy` appends that file to the environment Compose reads. The key reaches the worker only (D-98) and is never written to the repository. Set a monthly spend limit on the API account as well: the demo's own bound is its quotas, at most 8 model calls per Investigation and 200 Investigations a day.
+
+With the provider off, or when a call fails or is declined, the investigator falls back to keyword rules for classification and to answers assembled from computed facts, and the trace says which happened.
+
 ## Not done
 
 - No external uptime monitor and no alerting.
-- No language model in the stack (D-95).
+- The key in use expires on 2027-01-07. After that the demo answers without the model until a new key is put in `~/faultgraph.env` and the stack is deployed again. Nothing alerts on it.
 - No per-address rate limit at the proxy; the limits are the per-session and global quotas.
 - DNS points straight at the host. The Cloudflare proxy is off, so the host address is public.
 - Updating the host is one command run by hand, `make demo-deploy HOST=... DOMAIN=...`; nothing deploys on merge.
