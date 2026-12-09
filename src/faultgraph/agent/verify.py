@@ -1,4 +1,15 @@
-"""Deterministic checks on a model's draft. Nothing unverified reaches the answer."""
+"""Deterministic checks on a model's draft, applied before anything reaches the answer.
+
+What is checked: a Finding or Hypothesis must cite Evidence that was shown to the model,
+and every number it states must appear in that Evidence or in a computed fact resting on
+it. A Finding backed only by documents becomes a Hypothesis outside knowledge questions,
+and causal wording becomes a Hypothesis when the Quality Gate prohibits naming a cause.
+
+What is not checked: whether a sentence is a fair reading of the Evidence it cites. A
+claim can cite real Evidence, repeat its numbers and still draw a conclusion the Evidence
+does not support. These checks remove some classes of unsupported output; they do not
+establish semantic entailment (see docs/EVALUATION.md).
+"""
 
 import re
 from collections.abc import Mapping, Sequence

@@ -15,7 +15,7 @@ const SUGGESTIONS = [
 ];
 
 const GROUPS: { kind: Claim["kind"]; title: string; note: string }[] = [
-  { kind: "finding", title: "Findings", note: "Stated by the evidence" },
+  { kind: "finding", title: "Findings", note: "Each cites the Evidence it rests on" },
   { kind: "hypothesis", title: "Hypotheses", note: "Possible, not confirmed" },
   { kind: "recommendation", title: "Recommendations", note: "For a person to decide" },
 ];

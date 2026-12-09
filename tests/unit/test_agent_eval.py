@@ -81,3 +81,11 @@ def test_bootstrap_interval_brackets_the_mean_and_is_repeatable() -> None:
     assert low <= sum(values) / len(values) <= high
     assert (low, high) == bootstrap_interval(values)
     assert bootstrap_interval([1.0, 1.0]) == (1.0, 1.0)
+
+
+def test_the_manifest_does_not_call_a_paid_run_free() -> None:
+    from faultgraph.evaluation.agent_runner import pricing_note
+
+    assert "paid" in pricing_note("anthropic") and "no paid" not in pricing_note("anthropic")
+    assert "no paid service" in pricing_note("ollama")
+    assert "no paid service" in pricing_note("none")
