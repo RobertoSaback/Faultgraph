@@ -53,7 +53,7 @@ Terraform is not required on the machine: `infra/install-terraform.sh` downloads
      --step "Sent 30 orders to a healthy worker" --step "Deployed v2 with a 3 s timeout"
    ```
 
-8. Read `data/replays/<replay_id>/` before committing it. The export refuses to write account ids, ARNs, request ids, addresses or access keys, and the loader refuses to read them, but a person reads it too.
+8. Read `data/replays/<replay_id>/` before committing it. The export refuses to write account ids, ARNs, request ids, IP and e-mail addresses or access keys, and the loader refuses to read them, but a person reads it too.
 9. `make aws-destroy CONFIRM=destroy`, then `make aws-leftovers`. It must list nothing; if it lists something, check that resource directly before concluding it exists.
 
 State and plans stay on the operator's machine (`*.tfstate`, `*.tfplan`, `terraform.tfvars` and `var/` are ignored by git). The state is local because the lab lives for hours.
