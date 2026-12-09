@@ -2,6 +2,7 @@ import asyncio
 import json
 import time
 from collections.abc import Iterator
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -480,3 +481,29 @@ def test_clearing_is_refused_while_an_investigation_is_in_progress(stack: Stack)
     assert refused.status_code == 409
     assert visitor.get(created["status_url"]).json()["status"] == "queued"
     assert visitor.post(f"{API}/session/clear", json={"scope": "everything"}).status_code == 422
+
+
+def test_the_worker_deletes_expired_sessions_but_not_work_in_progress(stack: Stack) -> None:
+    done, waiting = stack.visitor(), stack.visitor()
+    stack.ask(done, stack.run(done))
+    asyncio.run(stack.worker().run_once())
+    queued = stack.ask(waiting, None).json()
+    # Both sessions expire; retention waits one more period before deleting anything.
+    stack.clock.ms += (stack.settings.session_ttl_seconds + 1) * 1000
+    worker = stack.worker()
+    with closing(db.connect(stack.settings.db_path)) as conn:
+        worker.retention(conn, stack.clock.ms)
+        assert conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0] == 2
+        stack.clock.ms += stack.settings.expired_session_retention_seconds * 1000
+        worker.retention(conn, stack.clock.ms)
+        left = [row[0] for row in conn.execute("SELECT session_id FROM investigations")]
+        runs = conn.execute("SELECT COUNT(*) FROM scenario_runs").fetchone()[0]
+        session_count = conn.execute("SELECT COUNT(*) FROM sessions").fetchone()[0]
+        reserved = conn.execute(
+            "SELECT reserved_count FROM quota_ledger WHERE scope = 'global'"
+        ).fetchone()[0]
+    assert session_count == 1  # the one whose question is still queued
+    assert runs == 0
+    assert len(left) == 1
+    assert queued["status"] == "queued"
+    assert reserved == 2  # deleting data never gives quota back

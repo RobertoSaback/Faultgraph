@@ -13,7 +13,7 @@ from typing import Any
 from faultgraph.domain.errors import ConfigurationError
 from faultgraph.lab.outputs import LabOutputs
 from faultgraph.scenarios.engine import MetricPoint, ObservableEvent
-from faultgraph.scenarios.replay import Replay, ReplayManifest, leaks
+from faultgraph.scenarios.replay import EMAIL, IPV6, Replay, ReplayManifest, leaks
 
 PERIOD_S = 60  # CloudWatch publishes these metrics once a minute
 
@@ -60,7 +60,7 @@ _SEVERITIES = {"info", "warning", "error"}
 SANITISATION = (
     "names of deployed resources replaced by the Resource IDs of the corpus",
     "ARNs replaced by the Resource ID they name, or removed",
-    "account ids, request ids, IP addresses and access keys removed",
+    "account ids, request ids, IP addresses, e-mail addresses and access keys removed",
     "only allowlisted fields of structured log lines kept",
     "platform lines (START, END, REPORT, INIT) dropped, except the timeout notice",
 )
@@ -82,6 +82,8 @@ def sanitise(text: str, names: dict[str, str]) -> str:
     text = _ACCESS_KEY.sub("[access-key]", text)
     text = _UUID.sub("[request-id]", text)
     text = _ACCOUNT.sub("[account]", text)
+    text = EMAIL.sub("[email]", text)
+    text = IPV6.sub("[address]", text)
     return _IPV4.sub("[address]", text)
 
 

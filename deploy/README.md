@@ -66,15 +66,38 @@ To try it on your own machine: `make demo-up`, then open `https://localhost:8443
 
 Set in `deploy/compose.demo.yml`, overridable from the environment:
 
-| Limit | Value |
-|---|---|
-| Investigations per session per day | 5 |
-| Investigations in total per day | 200 |
-| Investigations running at once | 1 |
-| Seconds per Investigation | 90 |
-| Scenario Runs per session per day | 10 |
+| Limit | Value | Kept in |
+|---|---|---|
+| Investigations per session per day | 5 | SQLite |
+| Investigations in total per day | 200 | SQLite |
+| Investigations queued or running at once | 10 | SQLite |
+| Investigations running at once | 1 | worker |
+| Seconds per Investigation | 90 | worker |
+| Model calls per Investigation | 8 | worker |
+| Scenario Runs per session per day | 10 | SQLite |
+| Scenario Runs in total per day | 500 | SQLite |
+| Sessions in total per day | 5000 | SQLite |
+| New sessions per client per hour | 30 | API memory |
+| Scenario Runs per client per hour | 30 | API memory |
+| Searches per client per minute | 20 | API memory |
+| Searches running or waiting at once | 4 | API memory |
+| Open event streams, in total / per session | 50 / 3 | API memory |
+| Request body | 64 KB | proxy |
 
-Searches in the Retrieval Lab are not counted by a quota. They are bounded by the inference lock and the container's CPU limit, which means a flood of searches slows searching down for everyone and nothing else. There is no per-address rate limit in the proxy.
+A request over a limit gets `429` (or `503` when the service is momentarily full) with a `Retry-After` header, in the same error shape as every other error.
+
+- **Daily totals** are counted in the database, in the same transaction that stores the session, run or Investigation, so concurrent requests cannot exceed them and a restart does not reset them. Deleting a session's data does not give anything back.
+- **Per-client limits** live in the API process and reset when it restarts. They are correct only because the API runs as one process; with several, each would count separately. A client is the address the proxy saw: Caddy replaces any `X-Forwarded-For` a visitor sends, and the API reads that header only because the Compose file sets `FAULTGRAPH_TRUSTED_PROXY_HOPS=1`. Without the proxy, set it to 0.
+- **Sizing the totals:** the largest custom Scenario Run stores about 13 MB and takes about 0.4 s to simulate (measured on 2026-12-09); a Preset stores well under 1 MB. 500 runs a day of the largest kind would be about 6.5 GB, which the retention below deletes within hours, not days.
+
+What the limits do not stop: many clients with distinct addresses, each staying under its rate, can still use up a daily total. That makes the demo refuse new work for the rest of the day; it does not exhaust the host. Stopping a distributed flood needs filtering in front of the host, which this stack does not have.
+
+## Data kept
+
+- A session lasts an hour. The worker deletes the data of sessions that expired more than an hour before, with their runs, telemetry, questions, answers, traces and Evidence, except while one of their Investigations is still queued or running. It does this once a minute, 20 sessions at a time.
+- Quota counters (a count per day, no content) are kept 31 days.
+- Client addresses are never written to the database or the logs. Per-client limits key on an HMAC of the address under a key generated when the API starts.
+- Caddy's access logging is not enabled in the Caddyfile. Container logs rotate at 3 files of 10 MB.
 
 ## Operating it
 
@@ -86,7 +109,7 @@ Searches in the Retrieval Lab are not counted by a quota. They are bounded by th
 
 ## Measured on the public host
 
-The demo runs at <https://faultgraph.robertosaback.dev> on a Hostinger KVM 2 (2 vCPU, 8 GB, Ubuntu 24.04) in the United States, measured on 2026-12-05 at commit `616a439`, without a language model.
+The demo runs at <https://faultgraph.robertosaback.dev> on a VPS with 2 vCPU and 8 GB, measured on 2026-12-05 at commit `616a439`, without a language model.
 
 | What | Result |
 |---|---|
@@ -94,29 +117,28 @@ The demo runs at <https://faultgraph.robertosaback.dev> on a Hostinger KVM 2 (2 
 | Certificate | issued by Let's Encrypt on first start; HTTP redirects to HTTPS |
 | Memory at rest | api 513 MB, worker 430 MB, web 51 MB, proxy 23 MB; 6.1 GB of the host still available |
 | Hybrid search with reranking, on the host | 0.58 to 0.63 s (4 requests) |
-| The same search from Brazil, new connection each time | 1.2 to 1.5 s (6 requests; round trip to the host about 180 ms) |
-| 8 searches at once, from Brazil | 1.5 to 5.8 s; they are answered one at a time (D-89) |
+| The same search from a client about 180 ms away, new connection each time | 1.2 to 1.5 s (6 requests) |
+| 8 searches at once, from that client | 1.5 to 5.8 s; they are answered one at a time (D-89) |
 | Browser tests against the public address | 5 of 5 pass, and no page logs an error under the Content-Security-Policy |
 
-The host was prepared by hand: system updates and unattended security upgrades, SSH by key only, a firewall open on 22, 80 and 443, 2 GB of swap, Docker from its official repository, and an unprivileged `deploy` user that runs the stack. The repository is private, so the code is sent with `git archive` over SSH and no GitHub credential is stored on the host.
+The host was prepared by hand: unattended security upgrades, SSH by key only, a firewall that admits only SSH, HTTP and HTTPS, swap, Docker from its official repository, and an unprivileged user that runs the stack. The code is sent with `git archive` over SSH, so the host holds no repository credential and only committed code is deployed.
 
 ## Language model
 
-The worker can call Claude Haiku 5.5 through the Claude API (D-96). It is off unless the host has a file `~/faultgraph.env`, readable only by the deploying user, with:
+The worker can call Claude Haiku 5.5 through the Claude API (D-96). It is off unless the deploying user has an environment file outside the deployed directory, readable only by that user (`scripts/deploy-demo.sh` reads `~/faultgraph.env`), with:
 
 ```
 FAULTGRAPH_LLM_PROVIDER=anthropic
 FAULTGRAPH_ANTHROPIC_API_KEY=<the key>
 ```
 
-`make demo-deploy` appends that file to the environment Compose reads. The key reaches the worker only (D-98) and is never written to the repository. Set a monthly spend limit on the API account as well: the demo's own bound is its quotas, at most 8 model calls per Investigation and 200 Investigations a day.
+`make demo-deploy` appends that file to the environment Compose reads. The key reaches the worker only (D-98) and is never written to the repository. Set a spend limit on the API account as well: the demo's own bound is its quotas, at most 8 model calls per Investigation and 200 Investigations a day. Use a key made for the demo alone, with an expiry date, so that a leak is contained and rotation is routine.
 
 With the provider off, or when a call fails or is declined, the investigator falls back to keyword rules for classification and to answers assembled from computed facts, and the trace says which happened.
 
 ## Not done
 
 - No external uptime monitor and no alerting.
-- The key in use expires on 2027-01-07. After that the demo answers without the model until a new key is put in `~/faultgraph.env` and the stack is deployed again. Nothing alerts on it.
-- No per-address rate limit at the proxy; the limits are the per-session and global quotas.
-- DNS points straight at the host. The Cloudflare proxy is off, so the host address is public.
+- When the model key expires or the account's spend limit is reached, the demo answers without the model, and says so in each answer, until a new key is deployed. Nothing alerts on it.
+- Rate limits are applied by the API, not in front of the host; see [Limits](#limits) for what they do not stop.
 - Updating the host is one command run by hand, `make demo-deploy HOST=... DOMAIN=...`; nothing deploys on merge.

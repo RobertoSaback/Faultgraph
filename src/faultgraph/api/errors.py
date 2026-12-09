@@ -1,7 +1,7 @@
 """One error shape for every route, a request id on every response, and an origin check."""
 
 import secrets
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request, Response
@@ -23,8 +23,11 @@ _RETRYABLE = {429, 503}
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 
 
-def _envelope(request: Request, status_code: int, message: str) -> JSONResponse:
+def _envelope(
+    request: Request, status_code: int, message: str, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
     return JSONResponse(
+        headers=headers,
         status_code=status_code,
         content={
             "code": _CODES.get(status_code, "error"),
@@ -58,7 +61,8 @@ def install(app: FastAPI, allowed_origins: tuple[str, ...]) -> None:
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
-        return _envelope(request, exc.status_code, str(exc.detail))
+        # Headers set by the route, such as Retry-After, reach the client.
+        return _envelope(request, exc.status_code, str(exc.detail), exc.headers)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -6,6 +6,7 @@ from fastapi import FastAPI
 
 from faultgraph import __version__
 from faultgraph.api import errors
+from faultgraph.api.admission import Admission
 from faultgraph.api.routes import (
     evaluations,
     health,
@@ -73,6 +74,7 @@ def create_app(
         lambda: app.state.bundle.manifest.index_version if app.state.bundle else None,
     )
     app.state.streams = {}
+    app.state.admission = Admission(settings)
     errors.install(app, settings.allowed_origins)
     app.include_router(health.router, prefix="/api/v1")
     app.include_router(knowledge.router, prefix="/api/v1")

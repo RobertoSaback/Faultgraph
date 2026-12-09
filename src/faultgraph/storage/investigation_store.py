@@ -17,10 +17,11 @@ from pydantic import JsonValue
 from faultgraph.domain.enums import InvestigationStatus
 from faultgraph.domain.errors import ConflictError, QuotaExceededError, SaturatedError
 from faultgraph.domain.models import StrictModel
+from faultgraph.storage import quota
 
 EVENT_SCHEMA_VERSION = 1
 MAX_EVENT_PAYLOAD_CHARS = 4000
-GLOBAL_SCOPE = "global"
+GLOBAL_SCOPE = quota.INVESTIGATIONS_GLOBAL
 ROUTE = "POST /investigations"
 _ACTIVE = ("queued", "running")
 
@@ -74,10 +75,6 @@ def _iso(wall_ms: int) -> str:
     return datetime.fromtimestamp(wall_ms / 1000, UTC).isoformat(timespec="milliseconds")
 
 
-def _day(wall_ms: int) -> str:
-    return datetime.fromtimestamp(wall_ms / 1000, UTC).strftime("%Y-%m-%d")
-
-
 def _row(row: sqlite3.Row) -> InvestigationRow:
     return InvestigationRow(
         investigation_id=row["id"],
@@ -119,24 +116,9 @@ def _append(
     return int(seq)
 
 
-def _used(conn: sqlite3.Connection, scope: str, day: str) -> int:
-    row = conn.execute(
-        "SELECT reserved_count FROM quota_ledger WHERE scope = ? AND utc_day = ?", (scope, day)
-    ).fetchone()
-    return int(row[0]) if row else 0
-
-
-def _reserve(conn: sqlite3.Connection, scope: str, day: str) -> None:
-    conn.execute(
-        "INSERT INTO quota_ledger (scope, utc_day, reserved_count) VALUES (?, ?, 1)"
-        " ON CONFLICT (scope, utc_day) DO UPDATE SET reserved_count = reserved_count + 1",
-        (scope, day),
-    )
-
-
 def quota_used(conn: sqlite3.Connection, session_id: str, now_ms: int) -> tuple[int, int]:
-    day = _day(now_ms)
-    return _used(conn, f"session:{session_id}", day), _used(conn, GLOBAL_SCOPE, day)
+    day = quota.utc_day(now_ms)
+    return quota.used(conn, f"session:{session_id}", day), quota.used(conn, GLOBAL_SCOPE, day)
 
 
 def create(
@@ -157,7 +139,7 @@ def create(
     Returns the row and whether it was created now. A repeated idempotency key returns
     the first Investigation without reserving anything again.
     """
-    day = _day(now_ms)
+    day = quota.utc_day(now_ms)
     with _transaction(conn):
         if idempotency_key is not None:
             seen = conn.execute(
@@ -173,9 +155,9 @@ def create(
                 ).fetchone()
                 return _row(existing), False
 
-        if _used(conn, f"session:{session_id}", day) >= limits.per_session_per_day:
+        if quota.used(conn, f"session:{session_id}", day) >= limits.per_session_per_day:
             raise QuotaExceededError("daily investigation limit reached for this session")
-        if _used(conn, GLOBAL_SCOPE, day) >= limits.global_per_day:
+        if quota.used(conn, GLOBAL_SCOPE, day) >= limits.global_per_day:
             raise QuotaExceededError("daily investigation limit reached for the demo")
         waiting = conn.execute(
             "SELECT COUNT(*) FROM investigations WHERE status IN ('queued', 'running')"
@@ -201,8 +183,8 @@ def create(
             ),
         )
         _append(conn, investigation_id, "investigation.queued", {}, now_ms)
-        _reserve(conn, f"session:{session_id}", day)
-        _reserve(conn, GLOBAL_SCOPE, day)
+        quota.reserve(conn, f"session:{session_id}", day)
+        quota.reserve(conn, GLOBAL_SCOPE, day)
         if idempotency_key is not None:
             conn.execute(
                 "INSERT INTO idempotency_keys (session_id, route, key, body_hash, response_ref,"
@@ -410,13 +392,23 @@ def finish(
             conn, investigation_id, event_type, {"status": status.value, **(payload or {})}, now_ms
         )
         if tokens_used:
-            day = _day(row["created_at_wall_ms"])
+            day = quota.utc_day(row["created_at_wall_ms"])
             conn.execute(
                 "UPDATE quota_ledger SET tokens_used = tokens_used + ?"
                 " WHERE utc_day = ? AND scope IN (?, ?)",
                 (tokens_used, day, GLOBAL_SCOPE, f"session:{row['session_id']}"),
             )
     return True
+
+
+def prune_counters(conn: sqlite3.Connection, now_ms: int) -> int:
+    """Delete expired idempotency keys and quota counters of days no limit reads."""
+    with _transaction(conn):
+        keys = conn.execute(
+            "DELETE FROM idempotency_keys WHERE expires_at < ?", (_iso(now_ms),)
+        ).rowcount
+        days = quota.prune(conn, now_ms)
+    return keys + days
 
 
 def reap_expired(conn: sqlite3.Connection, now_ms: int) -> list[str]:

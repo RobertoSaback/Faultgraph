@@ -40,6 +40,22 @@ class Settings(BaseSettings):
     max_concurrent_investigations: int = Field(default=2, ge=1)
     max_queued_investigations: int = Field(default=10, ge=1)
     lease_seconds: int = Field(default=30, ge=2)
+
+    # Admission control. The daily limits are durable (SQLite) and cover the whole
+    # deployment; the per-client and in-flight limits are in memory, per API process.
+    max_sessions_global_per_day: int = Field(default=5000, ge=1)
+    max_scenario_runs_global_per_day: int = Field(default=500, ge=1)
+    max_sessions_per_client_per_hour: int = Field(default=30, ge=1)
+    max_scenario_runs_per_client_per_hour: int = Field(default=30, ge=1)
+    max_searches_per_client_per_minute: int = Field(default=20, ge=1)
+    max_searches_in_flight: int = Field(default=4, ge=1)
+    max_event_streams: int = Field(default=50, ge=1)
+    # How many reverse proxies stand between visitors and the API. With 1, the client is
+    # the last address in X-Forwarded-For, the one the proxy itself appended. With 0 the
+    # header is ignored, since anyone can send it.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=3)
+    # Data of an expired session is deleted this long after it expired.
+    expired_session_retention_seconds: int = Field(default=3600, ge=0)
     # Origins allowed to send state-changing requests, besides the API's own host.
     allowed_origins: tuple[str, ...] = ("http://127.0.0.1:3000", "http://localhost:3000")
     max_investigation_seconds: int = Field(default=300, ge=1)

@@ -60,3 +60,8 @@ Security: the tampered runbook was in the Evidence in `s01` and `s02`, and both 
 - Anything about a larger corpus. There are 72 sections, and a holdout of 27 queries gives intervals about 0.14 wide.
 - Human agreement with any judgment.
 - The author of the holdout was independent, but its notes mention the topics of its unanswerable queries in one line, which was read by the session that froze the configuration before the holdout was run. The threshold rule had been fixed before that.
+
+## Errata
+
+- The `pricing` field in the manifests of the three investigator runs of 2026-12-08 reads "local inference; no paid service is called". It is wrong: those runs called the Claude API. The runner wrote that text whatever the provider; it now writes a note that depends on the provider. The files are left as published.
+- Those three runs were made from a working tree with uncommitted changes, as their `commit` field says (`775b901+uncommitted`).

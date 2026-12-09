@@ -1,10 +1,13 @@
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
 
+from faultgraph.api.admission import Admission, admission
 from faultgraph.api.deps import SESSION_COOKIE, Service, Session
 from faultgraph.application.session_data import Cleared, ClearScope, clear_session_data
 from faultgraph.domain.enums import Profile
-from faultgraph.domain.errors import ConflictError
+from faultgraph.domain.errors import ConflictError, QuotaExceededError
 from faultgraph.storage.scenario_store import SessionRow
 
 router = APIRouter(tags=["sessions"])
@@ -34,7 +37,12 @@ def _body(request: Request, session: SessionRow) -> SessionResponse:
 
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
-def create_session(request: Request, response: Response, service: Service) -> SessionResponse:
+def create_session(
+    request: Request,
+    response: Response,
+    service: Service,
+    gate: Annotated[Admission, Depends(admission)],
+) -> SessionResponse:
     """Start an anonymous session, or return the one the cookie already names.
 
     The token lives only in an HttpOnly cookie. A page can call this on every load:
@@ -46,7 +54,11 @@ def create_session(request: Request, response: Response, service: Service) -> Se
     if existing is not None:
         response.status_code = status.HTTP_200_OK
         return _body(request, existing)
-    token, session = service.create_session()
+    gate.check(gate.sessions, request, "new sessions")
+    try:
+        token, session = service.create_session()
+    except QuotaExceededError as exc:
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, str(exc)) from exc
     response.set_cookie(
         SESSION_COOKIE,
         token,

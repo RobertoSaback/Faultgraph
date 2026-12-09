@@ -92,6 +92,10 @@ def test_a_snapshot_that_leaks_an_identifier_is_refused(tmp_path: Path) -> None:
         load_replay(directory)
     assert leaks("from 10.0.3.17 with AKIAABCDEFGHIJKLMNOP") == ["access_key", "ipv4"]
     assert leaks("order-worker Duration 30000 ms at T+02:10") == []
+    assert leaks("sent to ops@example.org from fe80::1ff:fe23:4567:890a") == ["email", "ipv6"]
+    assert leaks("2001:db8:0:0:0:0:2:1 and ::1") == ["ipv6"]
+    # Clock times and durations are not addresses.
+    assert leaks("captured 2026-12-04T10:09:35+00:00, T+01:30, 12:30:45.123") == []
 
 
 def test_a_record_outside_the_capture_is_refused(tmp_path: Path) -> None:

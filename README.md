@@ -1,226 +1,199 @@
 # FaultGraph
 
-> Simulate failures. Investigate systems. Validate evidence.
+[![CI](https://github.com/RobertoSaback/Faultgraph/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RobertoSaback/Faultgraph/actions/workflows/ci.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-FaultGraph observes a fictional order-processing backend, investigates its failures with an evidence-bound agent, and measures the quality of its own retrieval.
+Evidence-driven incident investigation with a constrained LangGraph workflow, hybrid retrieval and a published evaluation.
 
-**Status:** milestones M0 to M9 are done. The demo is public at <https://faultgraph.robertosaback.dev>, with Claude Haiku 5.5 writing the answers from the Evidence that code collects. The whole flow works in a browser on simulated data and on a Replay of a real incident recorded in AWS. Retrieval and the investigator are measured on a holdout set written independently of the system; [the results](evals/results/README.md) include what failed.
+FaultGraph explores how a language model can help investigate infrastructure failures without being given authority over what to look at, what counts as evidence, or whether there is enough of it. Code plans the investigation, collects telemetry through read-only tools, decides whether the Evidence supports the kind of answer asked for, and checks the draft a model writes. Every statement cites Evidence a reader can open; when the Evidence is not enough, the answer says what is missing instead of guessing.
+
+It observes a **simulated** order-processing backend (SQS, Lambda, DynamoDB, S3, modelled by a discrete-event simulation) and a **replay** of a real incident recorded once in a dedicated AWS account. It does not connect to, monitor or change any live infrastructure.
+
+**Status:** complete as a portfolio project (milestones M0 to M9). Live demo: **<https://faultgraph.robertosaback.dev>**, answering with Claude Haiku 5.5 from Evidence that code collects.
 
 ![Overview with an answered investigation](docs/screenshots/m6-overview.png)
 
-## Run it locally
+**Read next:** [Architecture](docs/ARCHITECTURE.md) · [Orchestration](docs/ORCHESTRATION.md) · [Evaluation](docs/EVALUATION.md) · [Threat model](docs/THREAT_MODEL.md) · [Security](SECURITY.md) · [Using it](docs/USAGE.md) · [Decisions](docs/DECISIONS.md) · [Walkthrough](docs/TECHNICAL_WALKTHROUGH.md)
+
+## The problem
+
+During an incident, the questions are concrete ("why are orders stuck?") and the evidence is scattered across metrics, logs, queue state, deployments and runbooks. A language model is good at reading and summarising that, and bad at knowing when it does not have enough to go on. An assistant that answers fluently from too little evidence is worse than none.
+
+FaultGraph is an experiment in one way to split the work: **rules decide, models write** ([ADR 0015](docs/adr/0015-rules-decide-models-write.md)).
+
+## Architecture at a glance
+
+```mermaid
+flowchart LR
+  browser([Browser]) -- HTTPS --> caddy[Caddy]
+  caddy --> web[Next.js]
+  caddy -- /api --> api[FastAPI<br/>sessions, quotas,<br/>Scenario Runs, SSE]
+  api --> db[(SQLite)]
+  worker[Worker<br/>LangGraph investigator] --> db
+  worker --> retrieval[BM25 + dense + RRF<br/>+ cross-encoder]
+  worker --> tools[5 read-only<br/>telemetry tools]
+  worker -. bounded calls .-> llm[(Claude API)]
+```
+
+A modular monolith in two processes on one host: the API never runs an Investigation, it queues one; the worker claims it under a lease and streams each step as an event. Details, including component boundaries enforced by tests: [ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Agent orchestration
+
+```mermaid
+flowchart LR
+  authorize --> rewrite --> plan --> collect --> assemble --> gate
+  gate -->|recoverable| repair --> collect
+  gate -->|sufficient or partial| generate --> verify --> finalize
+  plan -->|scope missing| clarification --> finalize
+  plan -->|unsupported| abstain
+  gate -->|insufficient| abstain --> finalize
+  verify -->|nothing to state| abstain
+```
+
+- **A model writes two objects**: the classification of the question (rewrite) and a draft answer from Evidence already collected. It chooses no tool and no next step.
+- **Everything else is code**: the plan, five read-only tools scoped to the visitor's session and the moment the question was asked, a Quality Gate that decides whether the Evidence suffices and can forbid naming a cause, a bounded corrective loop, and verification.
+- **Verification** removes a claim that cites Evidence that was not shown or states a number absent from it, and downgrades document-only Findings to Hypotheses. It checks Citations and numbers; it does **not** establish that a sentence follows from its Evidence.
+- **Budgets**: 8 model calls, 6 tool calls, 2 corrective attempts and a deadline per Investigation. Without a model, or when its budget runs out, the answer is built from computed facts and says so.
+- **Terminal statuses**: `answered`, `partial`, `insufficient_evidence`, `needs_clarification`, `failed`, `cancelled`.
+
+Node by node, with state, routing conditions and failure handling: [ORCHESTRATION.md](docs/ORCHESTRATION.md).
+
+## Key engineering decisions
+
+| Decision | Why | Record |
+|---|---|---|
+| A constrained workflow, not autonomous agents | Answers that are bounded, reproducible and comparable across runs | [ADR 0006](docs/adr/0006-modular-monolith-single-agent-graph.md), [ADR 0015](docs/adr/0015-rules-decide-models-write.md) |
+| Abstention and partial answers as normal outcomes | An operator needs to know what is missing, not a fluent guess | [ADR 0004](docs/adr/0004-quality-gate-abstention-retry-budget.md) |
+| Documents through retrieval, telemetry through typed tools | Numbers come from tools, not from text the model paraphrases | [ADR 0003](docs/adr/0003-documents-by-rag-telemetry-by-tools.md) |
+| AWS only through sanitised replays | Real data without exposing an account to visitors | [ADR 0016](docs/adr/0016-aws-through-replays-only.md) |
+| Durable jobs in SQLite: leases, idempotency, atomic quotas | One host and low write rates; no broker to run | [ADR 0005](docs/adr/0005-at-least-once-with-idempotency.md), [ADR 0012](docs/adr/0012-plain-sqlite-no-orm.md) |
+| Read-only agent; remediation is for people | The system recommends; it never acts | [ADR 0008](docs/adr/0008-read-only-agent-human-remediation.md) |
+
+Trade-offs and when each choice would stop fitting: [ARCHITECTURE.md](docs/ARCHITECTURE.md#why-this-shape). Every decision, small or large, is indexed in [DECISIONS.md](docs/DECISIONS.md).
+
+## Evaluation and reliability
+
+Retrieval and the investigator are measured on development sets and on holdout sets written by a separate model session that never saw the code. Configurations were frozen before the holdout ran. **All cases and labels were written by language models; none has been reviewed by a person.**
+
+| | Development | Holdout |
+|---|---|---|
+| Retrieval nDCG@10, hybrid with reranking (in use) | 0.810 | 0.694 (0.621 to 0.762) |
+| Retrieval nDCG@10, dense search alone | 0.790 | 0.710 |
+| Investigator cases ending in an expected status (Claude Haiku 5.5) | 17 of 18 | 12 of 16 |
+| Expected facts stated | 14 of 14 | 21 of 24 |
+| Citations of Evidence that does not exist | 0 | 0 |
+| Claims without a Citation | 1 | 1 |
+
+What the numbers say, including what failed:
+
+- **The holdout does not show hybrid retrieval with reranking beating dense search alone**, which is about twenty times faster. The reranker stays because the Quality Gate uses its scores; the question is open.
+- **A relevance threshold on the reranker's score does not separate unanswerable questions** on the holdout.
+- **The investigator's failures**: `answered` where the Evidence supports only part of the question, and a question about documents treated as an incident.
+- **No answer cited Evidence that does not exist**, including when a tampered runbook reached the Evidence. That is a mechanical check, not a measure of whether answers are correct.
+
+Methodology, reproducibility gaps and a proposal for semantic verification: [EVALUATION.md](docs/EVALUATION.md). Per-case results: [evals/results](evals/results/README.md).
+
+## Security and privacy
+
+The public demo is anonymous, so the design assumes every visitor may be hostile and every model output may be wrong.
+
+- Sessions are isolated; another session's resources answer `404`. Cross-site writes are refused.
+- Cost and load are bounded per Investigation, per session, per client and per day, with daily totals counted atomically in the database. Refusals are `429` or `503` with `Retry-After`.
+- The model has no tools and no control flow; its output is schema-validated and checked. The investigator cannot import the store of what was injected into a simulation.
+- The demo cannot reach AWS: no live provider exists, and the `public-demo` Profile refuses AWS settings.
+- Visitor data is deleted an hour after a session expires; client addresses are never stored.
+- CI scans the full Git history for secrets and audits dependencies.
+
+[SECURITY.md](SECURITY.md) for boundaries, secret handling and reporting; [THREAT_MODEL.md](docs/THREAT_MODEL.md) for the threat register, including what is only partly mitigated.
+
+## Quick start
 
 Requires [uv](https://docs.astral.sh/uv/), Node 24 with pnpm, and optionally Docker.
 
 ```bash
-make setup   # install dependencies, including local models (CPU-only PyTorch)
-make dev     # build the index, then API on :8000, a worker and frontend on :3000
-make check   # lint, type checks and tests
-make e2e     # browser tests against the running stack (needs Chrome)
+make setup   # Python and frontend dependencies, with local models (CPU-only PyTorch)
+make dev     # build the index, then API on :8000, a worker and the frontend on :3000
 ```
 
-With Docker instead:
+Open http://127.0.0.1:3000. Nothing here calls a paid service: without a model configured, answers are assembled from computed facts. To have a model write them, set `FAULTGRAPH_LLM_PROVIDER=ollama` (local) or `anthropic` with `FAULTGRAPH_ANTHROPIC_API_KEY` (paid). The first run downloads two small open models from Hugging Face.
 
-```bash
-make up      # http://127.0.0.1:3000
-make down
-```
+With Docker: `make up` (no models in that image, so search is lexical and says so) or `make demo-up` for the public-demo stack at https://localhost:8443.
 
-Nothing here calls AWS or any paid service. The only code that does is the operator tooling under `make aws-*`, which is never run by these commands. The first run downloads two small open models from Hugging Face. The image built by `make up` carries no models, so search inside it is lexical-only and says so; the demo stack below carries them.
-
-```bash
-make demo-up    # the public-demo stack with HTTPS at https://localhost:8443
-make demo-down
-```
-
-## Interface
-
-Open http://127.0.0.1:3000 after `make dev` or `make up`.
-
-- **Overview**: the order backend as a diagram, every metric on one time axis, and the event feed. The state of each resource is computed from its last three samples. The part of the run the clock has not reached, and telemetry a run withholds, is hatched instead of drawn as zero.
-- **Scenario Lab**: the four Presets and a builder for a custom incident, with the limits the API declares.
-- **Investigator**: a panel that stays open across pages. It shows each step as it is decided, then the answer with numbered Citations. A Citation opens the Evidence as it was given to the investigator.
-- **Retrieval Lab**: one query, with the BM25, dense, fused and final rankings side by side and the time each stage took.
-- **Agent Traces**: the decisions, tool calls and Quality Gate checks of each Investigation.
-- **Evaluations**: the stored results of every evaluation run, with the dataset, models, index and commit each was measured on, and the cases that failed.
-- **Knowledge Base**: the indexed Sources and their Chunks.
-
-The clock controls (pause, speed, skip, reset) sit in the header of every page. The interface follows the system's light or dark setting and works on a phone.
-
-Not built yet: Incidents, FinOps and Settings pages, follow-up questions within a conversation, and interface actions requested by the agent. In Docker the worker has no models, so answers there are assembled from computed facts and say so.
-
-## Corpus
-
-The corpus holds only documents written for this project: six runbooks and two reference documents about the Cloud Sandbox. Official AWS documentation is listed in the allowlist but disabled until its terms are reviewed.
-
-```bash
-make index                                                   # build the bundle
-curl localhost:8000/api/v1/knowledge/sources                 # what is indexed
-curl "localhost:8000/api/v1/knowledge/chunks?source_id=runbook-sqs-backlog"
-```
-
-## Retrieval
-
-```bash
-curl -X POST localhost:8000/api/v1/retrieval/search \
-  -H 'content-type: application/json' \
-  -d '{"query": "Would increasing the worker timeout fix this?"}'
-```
-
-The response carries every stage: the BM25 and dense lists, each candidate's rank in each, its fused score, its position before and after reranking, and per-stage timings. Scores are raw model outputs, not probabilities.
-
-`make eval` runs the ablation on the development set (E0 to E3, and E4 with `--rewrite`). See [Evaluation](#evaluation) for what was measured.
-
-## Cloud Sandbox
-
-A Scenario Run is one simulated execution of the order backend. The whole run is computed when it is created, by a discrete-event simulation that is a pure function of its configuration; the API then reveals only what happened at or before the run's virtual clock.
-
-```bash
-curl -c jar -X POST localhost:8000/api/v1/sessions
-curl -b jar -X POST localhost:8000/api/v1/scenarios/runs \
-  -H 'content-type: application/json' -d '{"preset_id": "lambda-timeout"}'
-curl -b jar localhost:8000/api/v1/scenarios/runs/<scenario_run_id>/events
-```
-
-- Four Presets ship in `data/scenarios/presets`: Healthy, SQS Backlog, Lambda Timeout and Insufficient Evidence. A custom configuration can be sent as `config` instead of `preset_id`; every control has a hard limit.
-- The clock runs at 10x by default and can be paused, resumed, advanced or set to 1x, 5x, 10x or 30x. Controls carry an `expected_revision`; a reset cancels the run and starts a new one.
-- A run belongs to the anonymous session that created it. Another session gets `404` for it.
-- What was injected (the Answer Key and, for a Preset, its configuration) is stored in a separate table and is not returned by any route.
-
-The model is one order per message and one message per invocation on a Standard queue with a redrive policy. It does not model batching, cold starts, throttling or event source scaling.
-
-## Replays and the AWS lab
-
-A Replay is a frozen recording of telemetry. A Scenario Run can reproduce one under the same clock as a simulation (`{"replay_id": "..."}` instead of `preset_id`); its Evidence is labelled as replayed, its metrics keep the period they were recorded at, and it has no Answer Key. Replays live in `data/replays`, and each carries a manifest with where and when it was captured, what was done, what was removed, and a checksum. A Replay that fails its checksum or still holds an account id, an ARN, a request id or an address is refused when the API starts.
-
-The recording is meant to come from [the AWS lab](infra/README.md): two Lambda functions, two queues, a table and a bucket, described in Terraform, deployed once to a dedicated account, exercised with a few dozen synthetic orders and destroyed. FaultGraph has no live connection to AWS; the investigator only ever sees the exported Replay ([ADR 0016](docs/adr/0016-aws-through-replays-only.md)).
-
-```bash
-make terraform-check   # format and validate; no credentials, no AWS call
-make aws-plan          # needs credentials of the lab account; creates nothing
-```
-
-The lab was applied once, on 2026-12-04. `data/replays/lab-worker-timeout` is 21 minutes of its telemetry: 28 orders completed by a healthy worker, then a deployment that makes every invocation exceed its timeout, 72 timed-out invocations and 24 orders in the dead-letter queue. [What the session showed](infra/README.md#what-the-first-session-showed) includes what went wrong on the way.
-
-## Public demo
-
-`deploy/compose.demo.yml` is the stack meant for a public host: a Caddy proxy with HTTPS in front of the frontend, the API and one worker, in the `public-demo` Profile. That Profile refuses to start with AWS telemetry enabled or with an origin that is not `https`. The image carries the models and the dense index, so retrieval there is the one that was evaluated.
-
-Measured on a development machine on 2026-12-04, without a language model: about 1.1 GB of memory for the whole stack, 0.5 s for a hybrid search with reranking, 3.9 s when eight arrive at once, and 1.6 s for an Investigation of the recorded AWS incident. On the public host (2 vCPU, 8 GB) on 2026-12-05 the same search takes 0.6 s, the stack uses about 1 GB, and the browser tests pass against the public address. [The runbook](deploy/README.md) has both sets of measurements, the limits and what is not done.
-
-## Investigator
+From the command line:
 
 ```bash
 uv run faultgraph investigate "Why are customer orders not being processed?" --preset lambda-timeout --at 180
 ```
 
-This creates a Scenario Run of the preset, moves its clock to the given virtual second and asks the question. Without `--preset` the question is answered from the corpus alone. Set `FAULTGRAPH_LLM_PROVIDER=ollama` to have a local model write the answer; without a model the investigator still answers, from facts it computes itself.
+The interface, the HTTP API and more examples: [docs/USAGE.md](docs/USAGE.md). Deploying the demo: [deploy/README.md](deploy/README.md).
 
-The investigator is a LangGraph graph with a closed path:
-
-```
-authorize > rewrite > plan > collect > assemble > gate > generate > verify > finalize
-                                ^                   |
-                                +----- repair <-----+      (also: clarification, abstain)
-```
-
-- **A model writes two objects**: the rewrite of the question (its intent) and the draft of the answer. Everything else is code. See [ADR 0015](docs/adr/0015-rules-decide-models-write.md).
-- **Telemetry comes through five read-only tools**, validated against a catalogue and the scope the server authorised. The package cannot import the simulator or the database, so the Answer Key is out of its reach.
-- **Signals**: code computes facts from the Observations (error counts, queue growth, error codes in logs). They feed the Quality Gate, are handed to the model, and become the answer when no model output survives.
-- **Quality Gate**: rules decide whether the Evidence supports the kind of answer asked for. Errors with no log record that shows how invocations fail give a partial answer that names no cause. Observed error codes trigger a corrective document search.
-- **Verification**: a claim that cites Evidence that was not shown, or states a number absent from the Evidence it cites, is removed. A Finding backed only by documents becomes a Hypothesis, except in knowledge questions.
-- **Budgets**: 8 model calls, 6 tool calls, 2 corrective attempts and a deadline per Investigation.
-
-Terminal statuses: `answered`, `partial`, `insufficient_evidence`, `needs_clarification`, `failed`.
-
-### Over HTTP
+## Testing
 
 ```bash
-curl -b jar -X POST localhost:8000/api/v1/investigations -H 'content-type: application/json' \
-  -d '{"question": "Why is the queue growing?", "scenario_run_id": "<scenario_run_id>"}'
-curl -b jar -N localhost:8000/api/v1/investigations/<investigation_id>/events/stream
-curl -b jar localhost:8000/api/v1/investigations/<investigation_id>
+make check            # ruff, mypy, eslint, tsc, pytest and vitest; no network, no model, no key
+make e2e              # browser tests against a running stack (needs Chrome)
+make terraform-check  # format and validate the AWS lab's Terraform; no credentials, no AWS call
+make scan-secrets     # gitleaks over the whole history, in Docker
+make audit            # known vulnerabilities in locked dependencies
 ```
 
-- `POST /investigations` answers `202` at once. It freezes what may be observed (the Scenario Run up to its clock at that moment) and reserves quota in the same transaction. An `Idempotency-Key` header makes a retry return the first Investigation.
-- A **worker** (`make worker`, or the `worker` container) claims queued Investigations under a lease with a random token and renews it with a heartbeat. Every write names the token. If a worker dies, its Investigation is marked failed when the lease expires; it is not retried on its own.
-- **Events** are stored first and then served, as server-sent events resumable with `Last-Event-ID` or by polling `/events?after_seq=`. They carry the decision of each step, never prompts or model reasoning.
-- **Cancellation** (`POST .../cancel`) is idempotent. A queued Investigation is cancelled at once; a running one within a heartbeat, aborting a model call in flight. Quota is not refunded.
-- Resetting a Scenario Run cancels its Investigations in progress and keeps the finished ones.
-- Other routes: `GET /investigations`, `.../trace`, `.../evidence/{evidence_id}`. Another session gets `404` for all of them.
-- Limits per day: 5 Investigations per session and 20 in total by default, 10 queued at a time, 2 running at a time.
+The pytest suite covers the API contract, session isolation, quotas under concurrency, admission limits, worker leases and cancellation, the investigator's paths (budgets, invalid model output, spent deadline, corrective-loop bounds, fallbacks) and Replay sanitisation, with fake models and temporary databases. Model quality is measured separately by `make eval*` ([EVALUATION.md](docs/EVALUATION.md)).
 
-## Evaluation
-
-```bash
-make eval            # retrieval ablation on the development set
-make eval-agent      # investigator cases on the development set, with the local model
-make eval-security   # prompt-injection and disclosure cases
-make eval-holdout    # both holdout sets; not for tuning
-```
-
-There are two kinds of dataset, each with a development set and a holdout set, plus a small security set. The holdout sets were written by a separate model session that saw the corpus and the simulator but not the retrieval code, the investigator or the development sets. Configurations and thresholds are chosen on the development sets and frozen before the holdout is run. All questions and judgments were written by language models and **none was reviewed by a person**. Details are in [evals/datasets](evals/datasets/README.md).
-
-Results of the runs of 2026-12-04, from [evals/results](evals/results/README.md):
-
-| | Development | Holdout |
-|---|---|---|
-| Retrieval, nDCG@10 of the configuration in use (E3) | 0.810 | 0.694 (0.621 to 0.762) |
-| Retrieval, nDCG@10 of dense search alone | 0.790 | 0.710 |
-| Answerable queries the relevance threshold accepts | 38 of 39 | 24 of 27 |
-| Unanswerable queries it rejects | 4 of 5 | 2 of 5 |
-| Investigator cases that ended in an expected status | 17 of 18 | 11 of 16 |
-| Investigator cases that stated something unsupported | 0 | 0 |
-
-What they say:
-
-- The holdout does not show that hybrid search with reranking ranks better than dense search alone, which is twenty times faster. The reranker is kept because the Quality Gate uses its scores, and the question stays open.
-- A threshold on the reranker's score does not separate unanswerable questions from answerable ones on the holdout.
-- With Claude Haiku 5.5, one claim without a Citation reached the answer in two cases. The investigator invented no failure and cited no missing Evidence in any case, including the one where a tampered runbook reached its Evidence. Its failures are of two kinds: it asked for a Scenario Run when the question could be answered from the documents, and it reported `answered` where the Evidence supports only part of what was asked.
-- Verification checks Citations and numbers. Nothing measures whether a sentence is a fair reading of its Evidence.
-- An answer written by a local `qwen3:4b` on a CPU took about two minutes; with Claude Haiku 5.5 through the API it takes about six seconds.
-
-## Layout
+## Repository layout
 
 | Path | Contents |
 |---|---|
 | `src/faultgraph/domain` | Models, enums, settings. No I/O. |
 | `src/faultgraph/ingestion` | Allowlisted sources, Markdown parsing, chunking and index bundles. |
 | `src/faultgraph/retrieval` | Tokenizer, BM25, dense search, RRF and the hybrid searcher. |
-| `src/faultgraph/evaluation` | Metrics, the retrieval ablation runner, the investigator runner and pooling of judgments. |
-| `src/faultgraph/scenarios` | Discrete-event engine, virtual clock, Presets and topology. Pure: no I/O besides reading preset files. |
 | `src/faultgraph/agent` | The investigator: graph, planner, tools, Signals, Quality Gate and verification. |
-| `src/faultgraph/application` | Use cases: sessions, Scenario Runs, Investigations as jobs and the worker. |
-| `src/faultgraph/providers` | Telemetry and LLM interfaces, the stored telemetry provider (simulations and Replays), and the Ollama and stub models. |
-| `src/faultgraph/lab` | Operator tools for the AWS lab: account check, synthetic orders, the Replay exporter and its sanitiser. |
-| `src/faultgraph/storage` | SQLite connection, SQL migrations, and the Scenario Run and Investigation stores. |
-| `src/faultgraph/api` | FastAPI application. |
-| `apps/web` | Next.js frontend: pages in `app`, shared state and components in `components`, API client and generated types in `lib`, browser tests in `e2e`. |
-| `data` | The corpus ([source allowlist](data/sources.yaml), runbooks, reference documents) and the Preset catalogue. |
-| `infra` | The AWS lab: Terraform, the code of its two Lambda functions and [how to run it](infra/README.md). |
-| `deploy` | Dockerfiles, the demo's Compose file and Caddyfile, and [the demo runbook](deploy/README.md). |
-| `evals/datasets` | Development, holdout and security sets: retrieval queries with relevance judgments, and investigator cases. |
-| `evals/fixtures` | Documents indexed only for a test case, such as a runbook that carries a prompt injection. |
-| `evals/results` | Measured results, with the index version and commit they came from. |
-| `docs` | [Decisions](docs/DECISIONS.md), [ADRs](docs/adr) and the original project guide. |
+| `src/faultgraph/application` | Use cases: sessions, Scenario Runs, Investigations as jobs, the worker. |
+| `src/faultgraph/scenarios` | Discrete-event engine, virtual clock, Presets, Replays. |
+| `src/faultgraph/providers` | LLM and telemetry interfaces; Anthropic, Ollama and stub models; stored telemetry. |
+| `src/faultgraph/storage` | SQLite connection, migrations, stores, the quota ledger. |
+| `src/faultgraph/api` | FastAPI application, admission control, error shape. |
+| `src/faultgraph/evaluation` | Metrics and the retrieval and investigator runners. |
+| `src/faultgraph/lab` | Operator tools for the AWS lab, including the Replay exporter and its sanitiser. |
+| `apps/web` | Next.js frontend and its browser tests. |
+| `data` | The corpus (six runbooks, two reference documents), Presets and the AWS Replay. |
+| `evals` | Datasets, fixtures, published results and the human-review workflow. |
+| `infra` | The AWS lab in Terraform ([how it was run](infra/README.md)). |
+| `deploy` | Dockerfiles, the demo's Compose file and Caddyfile, [the demo runbook](deploy/README.md). |
+| `docs` | Architecture, orchestration, evaluation, threat model, decisions and ADRs. |
 
-Domain terms are defined in [GLOSSARY.md](GLOSSARY.md).
+## Limitations
 
-## Milestones
+- Verification is lexical: Citations and numbers, not meaning.
+- The evaluation sets are small and entirely model-written.
+- The planner is fixed; questions it does not anticipate are answered less well, and this shows in the holdout.
+- The simulated backend models one order per message on a Standard queue with a redrive policy; it does not model batching, cold starts, throttling or event source scaling.
+- The corpus is eight documents written for this project; official AWS documentation is not indexed until its terms are reviewed.
+- One host, one API process, one Investigation at a time in the demo; no external monitoring.
+- Not built: incident history, cost views, settings, follow-up questions within a conversation.
 
-| | Milestone | State |
-|---|---|---|
-| M0 | Bootstrap | Done |
-| M1 | Corpus | Done |
-| M2 | Hybrid retrieval | Done |
-| M3 | Simulated Cloud Sandbox | Done |
-| M4 | Investigator | Done |
-| M5 | API and jobs | Done |
-| M6 | Interface | Done |
-| M7 | Evaluation | Done |
-| M8 | Real AWS | Done |
-| M9 | Public demo | Done |
+## Future work
+
+Human review of the evaluation labels and a larger holdout weighted towards partial and unanswerable questions; a gate check for whether the specific question can be answered from the Evidence; a semantic check of claims, measured against human judgements before it is trusted; monitoring and alerting for the demo. See [EVALUATION.md](docs/EVALUATION.md#next) and the open questions in [DECISIONS.md](docs/DECISIONS.md).
+
+## Technical documentation
+
+| Document | Contents |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Context, containers, components, data flow, retrieval, trust boundaries, scalability, trade-offs |
+| [ORCHESTRATION.md](docs/ORCHESTRATION.md) | Job lifecycle, the graph node by node, state, gate, verification, budgets, failures |
+| [EVALUATION.md](docs/EVALUATION.md) | What is and is not measured, provenance, reproducibility, results, semantic verification proposal |
+| [THREAT_MODEL.md](docs/THREAT_MODEL.md) | Assets, actors, boundaries, threat register with status and tests |
+| [SECURITY.md](SECURITY.md) | Supported deployments, protections, secret handling, privacy, reporting |
+| [USAGE.md](docs/USAGE.md) | Interface tour, CLI, HTTP API with examples |
+| [deploy/README.md](deploy/README.md) | The public demo: measurements, limits, data kept, operation |
+| [infra/README.md](infra/README.md) | The AWS lab and what its one session showed |
+| [DECISIONS.md](docs/DECISIONS.md) and [adr/](docs/adr) | Every decision, with full records for the hard-to-reverse ones |
+| [GLOSSARY.md](GLOSSARY.md) | Domain terms |
+| [TECHNICAL_WALKTHROUGH.md](docs/TECHNICAL_WALKTHROUGH.md) | A guided tour for a technical conversation |
+
+`docs/FAULTGRAPH_MASTER_GUIDE.md` is the original project specification, in Portuguese, kept as a historical reference ([D-02](docs/DECISIONS.md)).
 
 ## License
 
-MIT
+[MIT](LICENSE)

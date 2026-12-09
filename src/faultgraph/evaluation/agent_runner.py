@@ -348,6 +348,15 @@ def run_agent_evaluation(
     )
 
 
+def pricing_note(provider: str) -> str:
+    """What the run cost, as far as the code can know. No price is applied to tokens."""
+    if provider == "anthropic":
+        return "paid API calls; token counts are in summary.json, no price is applied"
+    if provider == "ollama":
+        return "local inference; no paid service is called"
+    return "no language model; no paid service is called"
+
+
 def write_agent_report(report: AgentReport, directory: Path) -> None:
     directory.mkdir(parents=True, exist_ok=True)
     summary = report.model_dump(mode="json", exclude={"cases"})
@@ -369,7 +378,7 @@ def write_agent_report(report: AgentReport, directory: Path) -> None:
                 "local_models",
             )
         },
-        "pricing": "local inference; no paid service is called",
+        "pricing": pricing_note(summary["llm_provider"]),
     }
     (directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", "utf-8")
     (directory / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", "utf-8")

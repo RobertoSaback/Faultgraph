@@ -273,6 +273,8 @@ export interface paths {
         /**
          * Search
          * @description Run one query and return every stage of the ranking, not only the final list.
+         *
+         *     Needs no session, so it is bounded per client and by the number of searches in flight.
          */
         post: operations["search_api_v1_retrieval_search_post"];
         delete?: never;
