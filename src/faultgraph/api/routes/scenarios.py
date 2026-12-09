@@ -1,9 +1,10 @@
 from dataclasses import asdict
 from typing import Annotated, Any, Literal, Self
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field, model_validator
 
+from faultgraph.api.admission import Admission, admission
 from faultgraph.api.deps import Service, Session
 from faultgraph.application.scenario_runs import ControlAction, ScenarioRunView
 from faultgraph.domain.errors import ConflictError, NotFoundError, QuotaExceededError
@@ -125,7 +126,16 @@ def topology() -> TopologyResponse:
 
 
 @router.post("/runs", status_code=status.HTTP_201_CREATED)
-def create_run(body: CreateRunBody, service: Service, session: Session) -> ScenarioRunView:
+def create_run(
+    request: Request,
+    body: CreateRunBody,
+    service: Service,
+    session: Session,
+    gate: Annotated[Admission, Depends(admission)],
+) -> ScenarioRunView:
+    # Sessions cost nothing to create, so the per-session limit alone does not bound one
+    # client. Each run stores its whole telemetry: up to about 13 MB for the largest.
+    gate.check(gate.scenario_runs, request, "scenario runs")
     try:
         if body.replay_id is not None:
             return service.create_replay_run(session, body.replay_id)

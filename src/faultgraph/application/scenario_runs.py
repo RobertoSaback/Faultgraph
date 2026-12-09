@@ -78,7 +78,13 @@ class ScenarioService:
         now = self._now()
         conn = db.connect(self._settings.db_path)
         try:
-            scenario_store.create_session(conn, session_id, now, self._settings.session_ttl_seconds)
+            scenario_store.create_session(
+                conn,
+                session_id,
+                now,
+                self._settings.session_ttl_seconds,
+                global_per_day=self._settings.max_sessions_global_per_day,
+            )
             session = scenario_store.get_session(conn, session_id, now)
         finally:
             conn.close()
@@ -91,6 +97,12 @@ class ScenarioService:
             return scenario_store.get_session(conn, self._session_id(token), self._now())
         finally:
             conn.close()
+
+    def _run_limits(self) -> scenario_store.RunLimits:
+        return scenario_store.RunLimits(
+            per_session_per_day=self._settings.max_scenario_runs_per_session_per_day,
+            global_per_day=self._settings.max_scenario_runs_global_per_day,
+        )
 
     @staticmethod
     def _session_id(token: str) -> str:
@@ -116,6 +128,8 @@ class ScenarioService:
         now = self._now()
         conn = db.connect(self._settings.db_path)
         try:
+            # Refuse early, before simulating. The check that counts is made again in the
+            # transaction that stores the run.
             used = scenario_store.count_runs_since(conn, session.session_id, now - _DAY_MS)
             if used >= self._settings.max_scenario_runs_per_session_per_day:
                 raise QuotaExceededError("daily scenario run limit reached for this session")
@@ -152,6 +166,7 @@ class ScenarioService:
                 answer_key=answer_key(config, result.summary, gaps),
                 events=events,
                 metrics=metrics,
+                limits=self._run_limits(),
             )
         finally:
             conn.close()
@@ -221,6 +236,8 @@ class ScenarioService:
         now = self._now()
         conn = db.connect(self._settings.db_path)
         try:
+            # Refuse early, before simulating. The check that counts is made again in the
+            # transaction that stores the run.
             used = scenario_store.count_runs_since(conn, session.session_id, now - _DAY_MS)
             if used >= self._settings.max_scenario_runs_per_session_per_day:
                 raise QuotaExceededError("daily scenario run limit reached for this session")
@@ -249,6 +266,7 @@ class ScenarioService:
                 answer_key={},
                 events=replay.events,
                 metrics=replay.metrics,
+                limits=self._run_limits(),
             )
         finally:
             conn.close()

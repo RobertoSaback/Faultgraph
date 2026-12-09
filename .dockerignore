@@ -4,8 +4,20 @@ var
 **/node_modules
 **/.next
 **/__pycache__
-.env
-.env.*
+# Secrets at any depth, including the deploy/.env the deploy script writes on the host.
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.tfstate
+**/*.tfstate.*
+**/terraform.tfvars
+**/*.sqlite3*
+**/*.log
+.hypothesis
+.mypy_cache
+.pytest_cache
+.ruff_cache
 docs
 tests
 .tools

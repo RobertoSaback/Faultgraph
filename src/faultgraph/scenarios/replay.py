@@ -23,13 +23,27 @@ EVENTS_FILE = "events.jsonl"
 METRICS_FILE = "metrics.jsonl"
 MANIFEST_FILE = "manifest.json"
 
-# Things a published snapshot must not carry: account ids, ARNs, access keys, addresses.
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+# Full form, or compressed with "::". Clock times such as 10:09:35 have neither shape.
+IPV6 = re.compile(
+    r"(?<![0-9A-Za-z:])(?:"
+    r"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}"
+    r"|(?:[0-9A-Fa-f]{1,4}:){1,6}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,5})?"
+    r"|::(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})"
+    r")(?![0-9A-Za-z:])"
+)
+
+# Things a published snapshot must not carry: account ids, ARNs, access keys, addresses
+# and e-mail addresses. A pattern is a second line of defence: the exporter keeps only
+# allowlisted fields of each log line before this check ever runs.
 FORBIDDEN = {
     "aws_account_id": re.compile(r"(?<!\d)\d{12}(?!\d)"),
     "arn": re.compile(r"arn:aws[a-z-]*:"),
     "access_key": re.compile(r"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
     "ipv4": re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)"),
     "request_id": re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b"),
+    "ipv6": IPV6,
+    "email": EMAIL,
 }
 
 

@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
 from faultgraph.agent.schemas import Answer, GateDecision, TraceStep, Usage
+from faultgraph.api.admission import busy
 from faultgraph.api.deps import Session
 from faultgraph.application.investigation_jobs import InvestigationService, public_answer
 from faultgraph.domain.errors import (
@@ -231,6 +232,10 @@ async def stream_events(
     streams: dict[str, int] = request.app.state.streams
     if streams.get(session.session_id, 0) >= MAX_STREAMS_PER_SESSION:
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "too many open event streams")
+    # Each open stream polls the database. Past the global cap a client falls back to
+    # polling `/events`, which holds nothing open.
+    if sum(streams.values()) >= request.app.state.settings.max_event_streams:
+        raise busy("too many event streams are open; poll /events instead")
 
     async def frames() -> AsyncIterator[str]:
         nonlocal cursor

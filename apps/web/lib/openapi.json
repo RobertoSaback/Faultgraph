@@ -3889,7 +3889,7 @@
     },
     "/api/v1/retrieval/search": {
       "post": {
-        "description": "Run one query and return every stage of the ranking, not only the final list.",
+        "description": "Run one query and return every stage of the ranking, not only the final list.\n\nNeeds no session, so it is bounded per client and by the number of searches in flight.",
         "operationId": "search_api_v1_retrieval_search_post",
         "requestBody": {
           "content": {

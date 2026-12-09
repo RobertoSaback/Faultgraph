@@ -20,6 +20,9 @@ x-app: &app
     FAULTGRAPH_MAX_INVESTIGATIONS_GLOBAL_PER_DAY: ${FAULTGRAPH_MAX_INVESTIGATIONS_GLOBAL_PER_DAY:-200}
     FAULTGRAPH_MAX_CONCURRENT_INVESTIGATIONS: "1"
     FAULTGRAPH_MAX_INVESTIGATION_SECONDS: "90"
+    # Caddy is the only way in. It replaces any X-Forwarded-For a visitor sends with the
+    # address it saw, so per-client limits use that address and nothing the visitor wrote.
+    FAULTGRAPH_TRUSTED_PROXY_HOPS: "1"
   volumes:
     - data:/data
   read_only: true

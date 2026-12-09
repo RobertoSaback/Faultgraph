@@ -4,15 +4,24 @@ import json
 import sqlite3
 from datetime import UTC, datetime
 
+from faultgraph.domain.errors import QuotaExceededError
 from faultgraph.domain.models import StrictModel
 from faultgraph.scenarios.clock import ClockState
 from faultgraph.scenarios.engine import METRIC_PERIOD_S, MetricPoint, ObservableEvent
+from faultgraph.storage import quota
 
 
 class SessionRow(StrictModel):
     session_id: str
     created_at_ms: int
     expires_at_ms: int
+
+
+class RunLimits(StrictModel):
+    """Checked in the transaction that stores the run, so concurrent requests cannot both pass."""
+
+    per_session_per_day: int
+    global_per_day: int
 
 
 class ScenarioRunRow(StrictModel):
@@ -31,15 +40,39 @@ class ScenarioRunRow(StrictModel):
     metric_period_s: int = METRIC_PERIOD_S
 
 
+_DAY_MS = 24 * 60 * 60 * 1000
+# Housekeeping deletes at most this many expired sessions per pass, so one pass holds the
+# write lock briefly even when each session owns large Scenario Runs.
+PURGE_BATCH = 20
+
+
 def _iso(wall_ms: int) -> str:
     return datetime.fromtimestamp(wall_ms / 1000, UTC).isoformat(timespec="milliseconds")
 
 
-def create_session(conn: sqlite3.Connection, session_id: str, now_ms: int, ttl_s: int) -> None:
-    conn.execute(
-        "INSERT INTO sessions (id, created_at, expires_at) VALUES (?, ?, ?)",
-        (session_id, _iso(now_ms), _iso(now_ms + ttl_s * 1000)),
-    )
+def create_session(
+    conn: sqlite3.Connection,
+    session_id: str,
+    now_ms: int,
+    ttl_s: int,
+    global_per_day: int | None = None,
+) -> None:
+    """Store a session. With `global_per_day`, refuse once that many were created today."""
+    day = quota.utc_day(now_ms)
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if global_per_day is not None:
+            if quota.used(conn, quota.SESSIONS_GLOBAL, day) >= global_per_day:
+                raise QuotaExceededError("the demo has started as many sessions as it can today")
+            quota.reserve(conn, quota.SESSIONS_GLOBAL, day)
+        conn.execute(
+            "INSERT INTO sessions (id, created_at, expires_at) VALUES (?, ?, ?)",
+            (session_id, _iso(now_ms), _iso(now_ms + ttl_s * 1000)),
+        )
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
 
 
 def get_session(conn: sqlite3.Connection, session_id: str, now_ms: int) -> SessionRow | None:
@@ -80,6 +113,17 @@ def clear_runs(conn: sqlite3.Connection, session_id: str) -> int:
     return conn.execute("DELETE FROM scenario_runs WHERE session_id = ?", (session_id,)).rowcount
 
 
+def _consume_run_quota(
+    conn: sqlite3.Connection, session_id: str, now_ms: int, limits: RunLimits
+) -> None:
+    if count_runs_since(conn, session_id, now_ms - _DAY_MS) >= limits.per_session_per_day:
+        raise QuotaExceededError("daily scenario run limit reached for this session")
+    day = quota.utc_day(now_ms)
+    if quota.used(conn, quota.SCENARIO_RUNS_GLOBAL, day) >= limits.global_per_day:
+        raise QuotaExceededError("the demo has started as many scenario runs as it can today")
+    quota.reserve(conn, quota.SCENARIO_RUNS_GLOBAL, day)
+
+
 def insert_run(
     conn: sqlite3.Connection,
     run: ScenarioRunRow,
@@ -89,10 +133,17 @@ def insert_run(
     answer_key: dict[str, object],
     events: tuple[ObservableEvent, ...],
     metrics: tuple[MetricPoint, ...],
+    limits: RunLimits | None = None,
 ) -> None:
-    """Persist a run and all of its telemetry in one transaction."""
+    """Persist a run and all of its telemetry in one transaction.
+
+    With `limits`, the session's and the deployment's daily run limits are checked and
+    consumed in that same transaction.
+    """
     conn.execute("BEGIN IMMEDIATE")
     try:
+        if limits is not None:
+            _consume_run_quota(conn, run.session_id, run.created_at_wall_ms, limits)
         conn.execute(
             "INSERT INTO scenario_runs (id, session_id, data_mode, status, preset_id,"
             " preset_version, seed, engine_version, public_config_json, unavailable_json,"
@@ -328,3 +379,29 @@ def list_all_metric_points(
         )
         for row in rows
     ]
+
+
+def purge_expired_sessions(conn: sqlite3.Connection, expired_before_ms: int) -> int:
+    """Delete sessions that expired before then, with everything they own.
+
+    Runs, telemetry, Investigations, events, Evidence and idempotency keys go with the
+    session (foreign keys cascade). A session with an Investigation still queued or running
+    is kept until that Investigation ends. Quota counters are kept: see `quota`.
+    """
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        ids = [
+            row["id"]
+            for row in conn.execute(
+                "SELECT id FROM sessions s WHERE expires_at < ? AND NOT EXISTS ("
+                " SELECT 1 FROM investigations i WHERE i.session_id = s.id"
+                " AND i.status IN ('queued', 'running')) LIMIT ?",
+                (_iso(expired_before_ms), PURGE_BATCH),
+            )
+        ]
+        conn.executemany("DELETE FROM sessions WHERE id = ?", ((i,) for i in ids))
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+    return len(ids)

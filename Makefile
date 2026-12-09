@@ -1,4 +1,4 @@
-.PHONY: setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down demo-up demo-down demo-deploy terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
+.PHONY: scan-secrets scan-staged audit setup dev api worker web api-types e2e migrate index index-dense eval eval-agent eval-security eval-holdout lint typecheck test check build up down demo-up demo-down demo-deploy terraform-check aws-plan aws-apply aws-outputs aws-smoke aws-leftovers aws-destroy
 
 setup: ## Install Python (with local models) and frontend dependencies
 	uv sync --extra models
@@ -62,7 +62,21 @@ test:
 	uv run pytest -q
 	pnpm --dir apps/web test
 
-check: lint typecheck test ## Everything CI runs, except the builds
+check: lint typecheck test ## Everything CI runs, except the builds and the security job
+
+GITLEAKS = ghcr.io/gitleaks/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854
+
+scan-secrets: ## Scan the whole Git history for secrets (Docker; nothing leaves the machine)
+	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS) git /repo --config /repo/.gitleaks.toml --redact --no-banner
+
+scan-staged: ## Scan only what is staged; suitable as a pre-commit hook (see SECURITY.md)
+	docker run --rm -v "$(CURDIR):/repo:ro" $(GITLEAKS) git /repo --pre-commit --staged --config /repo/.gitleaks.toml --redact --no-banner
+
+audit: ## Known vulnerabilities in the locked Python and frontend dependencies
+	@mkdir -p var
+	uv export --frozen --all-extras --no-hashes --no-emit-project > var/requirements-audit.txt
+	uvx pip-audit==2.10.1 -r var/requirements-audit.txt --no-deps --disable-pip --progress-spinner off
+	pnpm --dir apps/web audit --prod
 
 build: ## Build the production images
 	docker compose build

@@ -1,0 +1,8 @@
+# Secret scanning: the default rules, plus the fixtures that look like secrets on purpose.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake credentials in tests of the Replay leak detector"
+regexTarget = "match"
+regexes = ['''AKIAABCDEFGHIJKLMNOP''']

@@ -242,6 +242,9 @@ def test_sanitise_keeps_the_meaning_and_drops_the_identifiers() -> None:
         "(request [request-id] from [address])"
     )
     assert sanitise(f"arn:aws:kms:us-east-1:{ACCOUNT}:key/abc", names) == "[arn]"
+    assert sanitise("paged oncall@example.com from 2001:db8::8a2e:370:7334", names) == (
+        "paged [email] from [address]"
+    )
 
 
 class CloudWatch:

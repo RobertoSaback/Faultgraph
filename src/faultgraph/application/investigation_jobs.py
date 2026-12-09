@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import logging
 import secrets
+import sqlite3
 from collections.abc import Callable
 from datetime import UTC, datetime
 
@@ -28,6 +29,8 @@ from faultgraph.storage.investigation_store import (
 from faultgraph.storage.scenario_store import SessionRow
 
 logger = logging.getLogger(__name__)
+# How often the worker deletes the data of expired sessions.
+RETENTION_INTERVAL_MS = 60_000
 _PRIVATE_FIELDS = {"trace"}
 
 
@@ -179,6 +182,7 @@ class Worker:
         self._heartbeat_seconds = heartbeat_seconds or settings.lease_seconds / 5
         self._poll_seconds = poll_seconds
         self.worker_id = "wrk_" + secrets.token_hex(6)
+        self._next_retention_ms = 0
 
     async def run_forever(self) -> None:
         running: set[asyncio.Task[None]] = set()
@@ -212,9 +216,23 @@ class Worker:
         try:
             now = self._now()
             investigation_store.worker_seen(conn, self.worker_id, now)
-            return investigation_store.reap_expired(conn, now)
+            reaped = investigation_store.reap_expired(conn, now)
+            if now >= self._next_retention_ms:
+                self._next_retention_ms = now + RETENTION_INTERVAL_MS
+                self.retention(conn, now)
+            return reaped
         finally:
             conn.close()
+
+    def retention(self, conn: sqlite3.Connection, now: int) -> None:
+        """Delete what expired sessions left behind, and counters no limit reads any more."""
+        cutoff = now - self._settings.expired_session_retention_seconds * 1000
+        purged = scenario_store.purge_expired_sessions(conn, cutoff)
+        pruned = investigation_store.prune_counters(conn, now)
+        if purged or pruned:
+            logger.info(
+                "retention: %d expired sessions deleted, %d old rows pruned", purged, pruned
+            )
 
     def claim(self) -> Claim | None:
         conn = db.connect(self._settings.db_path)
