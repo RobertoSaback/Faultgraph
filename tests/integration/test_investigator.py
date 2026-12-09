@@ -528,3 +528,44 @@ async def test_an_exported_lab_window_is_investigated_as_a_replay(
     text = answer.summary + " ".join(claim.text for claim in answer.claims)
     assert "TASK_TIMEOUT" in text
     assert all(e.origin == "replay" for e in answer.evidence if e.resource_id)
+
+
+async def test_a_spent_deadline_still_ends_in_a_terminal_answer(
+    settings: Settings, bundle: Bundle
+) -> None:
+    # model_copy skips validation, so the deadline can be already over when the run starts.
+    spent = settings.model_copy(update={"max_investigation_seconds": 0})
+    llm = StubLLMProvider({RewritePlan: [_rewrite("incident")], AnswerDraft: []})
+    investigator = build_investigator(
+        spent, bundle, build_searcher(bundle, None, FakeReranker()), llm
+    )
+    answer = await _ask(spent, bundle, llm, preset="lambda-timeout", investigator=investigator)
+    assert answer.status.is_terminal
+    assert answer.usage.llm_calls == 0 and answer.usage.tool_calls == 0
+    assert "the time budget of the investigation ran out" in answer.limitations
+    assert _path(answer)[-1] == "finalize"
+
+
+@pytest.mark.parametrize("retries", [0, 1, 2])
+@pytest.mark.parametrize(
+    ("preset", "question"),
+    [
+        ("lambda-timeout", WHY),
+        ("insufficient-evidence", WHY),
+        (None, "How do I recover messages from a dead-letter queue?"),
+    ],
+)
+async def test_corrective_loops_never_exceed_their_budget(
+    settings: Settings, bundle: Bundle, retries: int, preset: str | None, question: str
+) -> None:
+    limited = settings.model_copy(update={"max_corrective_retries": retries})
+    llm = NoLLMProvider()
+    investigator = build_investigator(
+        limited, bundle, build_searcher(bundle, None, FakeReranker()), llm
+    )
+    answer = await _ask(
+        limited, bundle, llm, question=question, preset=preset, investigator=investigator
+    )
+    assert _path(answer).count("repair") <= retries
+    assert answer.usage.corrective_attempts <= retries
+    assert answer.status.is_terminal
